@@ -517,18 +517,23 @@ async function salvaDatiWizard(container, az, inModifica) {
     } catch (e) {
       console.error("wizard stato_requisiti:", e);
     }
-    // In modifica il flag puo' solo salire. Rimetterlo a false perche' manca
-    // ancora una voce (tipico: Stripe) chiuderebbe un cliente gia' operativo
-    // dentro il wizard: il router rimanda li' ogni rotta finche' e' false.
-    if (completo || !inModifica) {
-      await supabase.from("aziende").update({ profilo_completato: completo }).eq("id", az.id);
+    // Si entra nell'app appena il wizard e' salvato: nome, indirizzo, citta' e partita IVA
+    // li ha gia' controllati validateStep. Le altre voci (dipendenti, orari, Stripe, CAP...)
+    // si completano DOPO dalla checklist "Configurazione": tenerle come blocco chiudeva il
+    // cliente in un circolo, perche' il router rimanda al wizard da ogni pagina, anche da
+    // Dipendenti, che serve proprio a completare una di quelle voci (caso Mibio', 28/11).
+    // In modifica il flag non scende mai.
+    const entra = true;
+    if (!az.profilo_completato) {
+      const { error: fErr } = await supabase.from("aziende").update({ profilo_completato: entra }).eq("id", az.id);
+      if (fErr) throw fErr;
     }
 
     if (window.stateActions?.setAzienda) {
       window.stateActions.setAzienda({
         ...az,
         nome,
-        profilo_completato: (inModifica && !completo) ? az.profilo_completato : completo,
+        profilo_completato: true,
         stato_attivazione: "attiva",
       });
     }
