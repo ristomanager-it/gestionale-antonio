@@ -363,7 +363,10 @@ def ritrova_stampante(stampante_id, ip_vecchio, porta):
     if stampante_id in _IP_RITROVATI and _IP_RITROVATI[stampante_id] != ip_vecchio:
         return _IP_RITROVATI[stampante_id]
     try:
-        info = (agent.sb_get("stampanti_comande?id=eq." + stampante_id + "&select=nome_rete,modello_rete,ip") or [None])[0]
+        if agent.PONTE_TOKEN:
+            info = agent.api("stampante_comande", id=stampante_id).get("stampante")
+        else:
+            info = (agent.sb_get("stampanti_comande?id=eq." + stampante_id + "&select=nome_rete,modello_rete,ip") or [None])[0]
     except Exception:
         info = None
     if not info or not (info.get("nome_rete") or info.get("modello_rete")):
@@ -379,7 +382,10 @@ def ritrova_stampante(stampante_id, ip_vecchio, porta):
             if any(sg in pagina for sg in segni):
                 _IP_RITROVATI[stampante_id] = ip
                 try:
-                    agent.sb_patch("stampanti_comande?id=eq." + stampante_id, {"ip": ip})
+                    if agent.PONTE_TOKEN:
+                        agent.api("stampante_comande", id=stampante_id, ip=ip)
+                    else:
+                        agent.sb_patch("stampanti_comande?id=eq." + stampante_id, {"ip": ip})
                 except Exception as e:
                     print("IP ritrovato ma non salvato:", e, flush=True)
                 print("Stampante ritrovata:", ip_vecchio, "->", ip, flush=True)
@@ -398,19 +404,7 @@ def query_in_attesa(limite=10):
 
 def prenota(rid):
     """Prende la stampa solo se e' ancora in attesa: con due ponti accesi esce una volta sola."""
-    req = urllib.request.Request(
-        agent.SUPABASE_URL + "/rest/v1/coda_stampe?id=eq." + rid + "&stato=eq.in_attesa",
-        data=json.dumps({"stato": "in_elaborazione"}).encode("utf-8"),
-        method="PATCH",
-        headers={
-            "apikey": agent.SERVICE_KEY,
-            "Authorization": "Bearer " + agent.SERVICE_KEY,
-            "Content-Type": "application/json",
-            "Prefer": "return=representation",
-        },
-    )
-    with urllib.request.urlopen(req, timeout=10) as r:
-        return len(json.loads(r.read() or b"[]")) > 0
+    return agent.aggiorna("coda_stampe", rid, {"stato": "in_elaborazione"}, "in_attesa") > 0
 
 
 def elabora(riga):
@@ -428,14 +422,14 @@ def elabora(riga):
                 raise
             invia(nuovo, riga.get("stampante_porta"), dati)
             riga["stampante_ip"] = nuovo
-        agent.sb_patch("coda_stampe?id=eq." + rid, {"stato": "completato", "elaborato_at": "now()", "errore_msg": None,
+        agent.aggiorna("coda_stampe", rid, {"stato": "completato", "elaborato_at": "now()", "errore_msg": None,
                                                     "stampante_ip": riga["stampante_ip"]})
         print("Stampa OK", riga.get("tipo"), riga.get("reparto") or "", riga["stampante_ip"], flush=True)
     except Exception as e:
         tentativi = (riga.get("tentativi") or 0) + 1
         stato = "errore" if tentativi >= MAX_TENTATIVI else "in_attesa"
         try:
-            agent.sb_patch("coda_stampe?id=eq." + rid, {"stato": stato, "errore_msg": str(e), "tentativi": tentativi})
+            agent.aggiorna("coda_stampe", rid, {"stato": stato, "errore_msg": str(e), "tentativi": tentativi})
         except Exception as e2:
             print("Impossibile aggiornare coda_stampe:", e2, flush=True)
         print("ERRORE stampa", riga["stampante_ip"], e, flush=True)
@@ -473,7 +467,11 @@ def _mia(riga):
 
 
 def ciclo_una_volta():
-    proprie = [r for r in agent.sb_get(query_in_attesa(50)) if _mia(r)]
+    if agent.PONTE_TOKEN:
+        righe = agent.api("coda", solo_stampe=True, limite_stampe=50).get("stampe") or []
+    else:
+        righe = agent.sb_get(query_in_attesa(50))
+    proprie = [r for r in righe if _mia(r)]
     for riga in proprie[:10]:
         elabora(riga)
     return 10 if len(proprie) > 10 else len(proprie)

@@ -21,7 +21,10 @@ except Exception:
     TZ = None
 
 SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
-SERVICE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+# Codice ponte (rfp_...): il ponte passa SOLO dalla Edge Function ponte-api, che vale per una sola azienda.
+# Senza codice si usa la vecchia strada con la service_role (ponti di Campo Antico non ancora migrati).
+PONTE_TOKEN = os.environ.get("RISTOFLOW_PONTE_TOKEN", "").strip()
 POLL_SECONDS = 3
 MAX_TENTATIVI = 3
 
@@ -32,6 +35,46 @@ MAX_TENTATIVI = 3
 AZIENDA_ID = os.environ.get("RISTOFLOW_AZIENDA_ID", "").strip()
 SEDE_ID = os.environ.get("RISTOFLOW_SEDE_ID", "").strip()
 STAMPANTI = [x.strip() for x in os.environ.get("RISTOFLOW_STAMPANTI", "").split(",") if x.strip()]
+
+
+def api(azione, **dati):
+    """Chiamata a ponte-api con il codice ponte. Solleva errore se la risposta non e' ok."""
+    dati["azione"] = azione
+    if SEDE_ID and "sede_id" not in dati:
+        dati["sede_id"] = SEDE_ID
+    req = urllib.request.Request(
+        SUPABASE_URL + "/functions/v1/ponte-api",
+        data=json.dumps(dati).encode("utf-8"), method="POST",
+        headers={"Content-Type": "application/json", "x-ponte-token": PONTE_TOKEN},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            out = json.loads(r.read().decode("utf-8") or "{}")
+    except urllib.error.HTTPError as e:
+        try:
+            out = json.loads(e.read().decode("utf-8") or "{}")
+        except Exception:
+            out = {}
+        raise RuntimeError("ponte-api " + str(e.code) + ": " + str(out.get("errore") or e.reason))
+    if not out.get("ok"):
+        raise RuntimeError("ponte-api: " + str(out.get("errore") or "errore"))
+    return out
+
+
+CANALE = ""
+ANON_KEY = ""
+if PONTE_TOKEN:
+    # azienda, nome e canale li decide il codice; sede e stampanti possono arrivare dalla config a distanza
+    _avvio = api("avvio")
+    AZIENDA_ID = _avvio["azienda_id"]
+    os.environ["RISTOFLOW_PONTE_NOME"] = _avvio["nome"]
+    CANALE = _avvio.get("canale") or ""
+    ANON_KEY = _avvio.get("anon_key") or ""
+    _cfg = _avvio.get("config") or {}
+    if not SEDE_ID:
+        SEDE_ID = str(_cfg.get("sede_id") or _avvio.get("sede_id") or "").strip()
+    if _cfg.get("stampanti"):
+        STAMPANTI = [x.strip() for x in str(_cfg["stampanti"]).split(",") if x.strip()]
 
 
 def filtro_coda():
@@ -90,6 +133,26 @@ def sb_get(path):
     )
     with urllib.request.urlopen(req, timeout=10) as r:
         return json.loads(r.read().decode("utf-8"))
+
+
+def aggiorna(tabella, rid, campi, solo_se_stato=None):
+    """Aggiorna una riga di coda_fiscale/coda_stampe. Ritorna quante righe ha toccato."""
+    if PONTE_TOKEN:
+        return api("aggiorna", tabella=tabella, id=rid, campi=campi, solo_se_stato=solo_se_stato).get("aggiornate", 0)
+    path = tabella + "?id=eq." + rid + ("&stato=eq." + solo_se_stato if solo_se_stato else "")
+    req = urllib.request.Request(
+        SUPABASE_URL + "/rest/v1/" + path, data=json.dumps(campi).encode("utf-8"), method="PATCH",
+        headers={"apikey": SERVICE_KEY, "Authorization": "Bearer " + SERVICE_KEY,
+                 "Content-Type": "application/json", "Prefer": "return=representation"},
+    )
+    with urllib.request.urlopen(req, timeout=10) as r:
+        return len(json.loads(r.read() or b"[]"))
+
+
+def fiscali_in_attesa(limite=5):
+    if PONTE_TOKEN:
+        return api("coda", solo_fiscale=True, limite_fiscale=limite, stampanti=STAMPANTI).get("fiscale") or []
+    return sb_get(query_in_attesa(limite))
 
 
 def sb_patch(path, body):
@@ -324,7 +387,8 @@ def elabora(riga):
     print("Elaboro", tipo, rid)
     try:
         # prenoto la riga: se l'agente cade a metà stampa non la ristampa da solo
-        sb_patch("coda_fiscale?id=eq." + rid + "&stato=eq.in_attesa", {"stato": "in_elaborazione"})
+        if not aggiorna("coda_fiscale", rid, {"stato": "in_elaborazione"}, "in_attesa"):
+            return  # l'ha gia' presa un altro ponte
         xml, timeout = build_xml(riga)
         risposta = stampa(riga["stampante_ip"], riga["stampante_porta"], xml, timeout)
         if 'success="false"' in risposta and riga.get("fine_scontrino"):
@@ -345,8 +409,8 @@ def elabora(riga):
             numero = "X-" + oggi()
         else:
             numero = "PRECONTO"
-        sb_patch(
-            "coda_fiscale?id=eq." + rid,
+        aggiorna(
+            "coda_fiscale", rid,
             {"stato": "completato", "numero_scontrino": numero,
              "data_scontrino": oggi(), "elaborato_at": "now()",
              "errore_msg": ("Fondo non stampato: " + riga["_fine_rifiutato"]) if riga.get("_fine_rifiutato") else None},
@@ -360,8 +424,8 @@ def elabora(riga):
         else:
             stato = "errore" if tentativi >= MAX_TENTATIVI else "in_attesa"
         try:
-            sb_patch(
-                "coda_fiscale?id=eq." + rid,
+            aggiorna(
+                "coda_fiscale", rid,
                 {"stato": stato, "errore_msg": str(e), "tentativi": tentativi},
             )
         except Exception as e2:
@@ -373,7 +437,7 @@ def main():
     print("Agente fiscale avviato, polling ogni", POLL_SECONDS, "s")
     while True:
         try:
-            righe = sb_get(query_in_attesa())
+            righe = fiscali_in_attesa()
             for riga in righe:
                 elabora(riga)
         except urllib.error.URLError as e:

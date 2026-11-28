@@ -60,6 +60,14 @@ def _req(metodo, path, body=None, prefer=None):
 
 
 def battito(errore=None):
+    if agent.PONTE_TOKEN:
+        out = agent.api("battito", versione=versione(), ip_locale=ip_locali(),
+                        ultimo_errore=(str(errore)[:300] if errore else None))
+        rich = out.get("riavvio_richiesto_il")
+        if rich and datetime.datetime.fromisoformat(str(rich).replace("Z", "+00:00")) > AVVIO:
+            print("Riavvio richiesto da remoto: mi aggiorno e riparto", flush=True)
+            os._exit(0)
+        return
     _req("POST", "agenti_ponte", {
         "id": nome(),
         "azienda_id": agent.AZIENDA_ID or None,

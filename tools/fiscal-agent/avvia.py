@@ -80,7 +80,8 @@ def impostazioni_remote():
     nome = os.environ.get("RISTOFLOW_PONTE_NOME", "").strip() or socket.gethostname()
     url = os.environ.get("SUPABASE_URL", "").rstrip("/")
     chiave = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
-    if not url or not chiave:
+    # con il codice ponte le impostazioni a distanza le legge agent.py da ponte-api
+    if not url or not chiave or os.environ.get("RISTOFLOW_PONTE_TOKEN"):
         return
     try:
         righe = json.loads(scarica(url + "/rest/v1/agenti_ponte?id=eq." + urllib.request.quote(nome) + "&select=config", 10,

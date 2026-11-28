@@ -398,7 +398,7 @@ export async function render(container) {
     };
 
     renderModalitaPostazione(box);
-    renderPuntoCassa(box).then(function () { renderFineScontrino(box); });
+    renderPuntoCassa(box).then(function () { return renderPonteLocale(box); }).then(function () { renderFineScontrino(box); });
   }
 
   // ── FINE SCONTRINO: saluto + QR (coupon unico monouso o link) ──
@@ -798,6 +798,78 @@ export async function render(container) {
         if (e) { wrap.querySelector('#pc-esito').textContent = '❌ ' + e.message; return; }
         wrap.remove();
         renderPuntoCassa(box);
+      };
+    });
+  }
+
+  // ── PONTE DEL LOCALE: il computer del locale che stampa comande e scontrini ──
+  // L'admin crea un codice ponte (vale solo per questa azienda) e lo incolla nell'installazione
+  // sul computer del locale. Nel DB c'e' solo l'hash; il codice si vede una volta sola.
+  async function renderPonteLocale(box) {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'margin-top:8px;margin-bottom:36px;';
+    box.appendChild(wrap);
+    const { data: lista, error } = await supa().rpc('elenco_token_ponte', { p_azienda: aziendaId });
+    if (error) { wrap.remove(); return; } // non admin: sezione nascosta
+    const { data: sedi } = await supa().from('sedi').select('id,nome').eq('azienda_id', aziendaId);
+    const nomeSede = function (id) { return (sedi || []).find(function (x) { return x.id === id; })?.nome || 'Tutte le sedi'; };
+    const { data: battiti } = await supa().from('agenti_ponte').select('id, ultimo_contatto').eq('azienda_id', aziendaId);
+    const vivo = function (nome) {
+      const b = (battiti || []).find(function (x) { return x.id === nome; });
+      if (!b || !b.ultimo_contatto) return '<span style="color:#94a3b8;">mai collegato</span>';
+      const min = (Date.now() - new Date(b.ultimo_contatto).getTime()) / 60000;
+      return min < 5 ? '<span style="color:#16a34a;">🟢 collegato</span>'
+        : '<span style="color:#dc2626;">🔴 fermo dal ' + new Date(b.ultimo_contatto).toLocaleString('it-IT') + '</span>';
+    };
+    const comando = 'irm https://raw.githubusercontent.com/ristomanager-it/gestionale-antonio/main/tools/fiscal-agent/install-windows.ps1 | iex';
+
+    const righe = (lista || []).map(function (p) {
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9;gap:8px;">'
+        + '<div><div style="font-weight:600;font-size:14px;">' + esc(p.nome) + (p.revocato ? ' <span style="color:#dc2626;font-size:12px;">(revocato)</span>' : '') + '</div>'
+        + '<div style="font-size:12px;color:#64748b;">' + esc(nomeSede(p.sede_id)) + ' · creato il ' + new Date(p.created_at).toLocaleDateString('it-IT')
+        + (p.revocato ? '' : ' · ' + vivo(p.nome)) + '</div></div>'
+        + (p.revocato ? '' : '<button data-revoca-ponte="' + p.id + '" style="background:#fee2e2;color:#dc2626;border:none;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12px;">Revoca</button>')
+        + '</div>';
+    }).join('');
+
+    wrap.innerHTML =
+      '<div style="font-size:18px;font-weight:700;color:#0f172a;">🔌 Ponte del locale</div>'
+      + '<div style="font-size:13px;color:#64748b;margin:2px 0 14px;">Il computer del locale che manda comande e scontrini alle stampanti e al registratore. Crea un codice, poi sul computer apri PowerShell, incolla il comando qui sotto e, quando lo chiede, il codice.</div>'
+      + '<div style="background:white;border:1px solid #e5e7eb;border-radius:14px;padding:16px;">'
+      + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">'
+      + '<input id="pl-nome" class="input" placeholder="Nome (es. PC cassa)" style="flex:1;min-width:180px;">'
+      + '<button id="pl-crea" style="background:#0E5A7A;color:white;border:none;padding:9px 16px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;">Crea codice per ' + esc(nomeSede(currentSedeId)) + '</button>'
+      + '</div>'
+      + '<div id="pl-esito" style="font-size:13px;min-height:16px;"></div>'
+      + (righe || '<div style="font-size:13px;color:#94a3b8;">Nessun ponte creato.</div>')
+      + '</div>';
+
+    const esitoEl = wrap.querySelector('#pl-esito');
+    const btn = wrap.querySelector('#pl-crea');
+    btn.onclick = async function () {
+      btn.disabled = true;
+      const nome = (wrap.querySelector('#pl-nome').value || '').trim();
+      const { data, error: e } = await supa().rpc('crea_token_ponte', { p_azienda: aziendaId, p_sede: currentSedeId || null, p_nome: nome || null });
+      btn.disabled = false;
+      if (e || !data?.token) { esitoEl.textContent = '❌ ' + (e?.message || 'Creazione non riuscita'); return; }
+      esitoEl.innerHTML = '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;margin-bottom:10px;">'
+        + '<div style="font-weight:700;color:#166534;margin-bottom:6px;">✅ Codice creato: copialo adesso, non si vedrà più</div>'
+        + '<div style="font-size:12px;color:#334155;">1. Sul computer del locale apri PowerShell e incolla:</div>'
+        + '<code style="display:block;background:#0f172a;color:#e2e8f0;padding:8px;border-radius:8px;font-size:11px;word-break:break-all;margin:4px 0 8px;">' + esc(comando) + '</code>'
+        + '<div style="font-size:12px;color:#334155;">2. Quando chiede il codice del ponte incolla:</div>'
+        + '<code id="pl-codice" style="display:block;background:#0f172a;color:#fde68a;padding:8px;border-radius:8px;font-size:12px;word-break:break-all;margin:4px 0 8px;">' + esc(data.token) + '</code>'
+        + '<button id="pl-copia" style="background:#166534;color:white;border:none;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:12px;">Copia codice</button>'
+        + '</div>';
+      const c = wrap.querySelector('#pl-copia');
+      if (c) c.onclick = function () { navigator.clipboard?.writeText(data.token).then(function () { c.textContent = 'Copiato ✓'; }); };
+    };
+    wrap.querySelectorAll('[data-revoca-ponte]').forEach(function (b) {
+      b.onclick = async function () {
+        if (!confirm('Revocare questo ponte? Il computer smetterà subito di stampare comande e scontrini.')) return;
+        const { error: e } = await supa().rpc('revoca_token_ponte', { p_id: b.dataset.revocaPonte });
+        if (e) { esitoEl.textContent = '❌ ' + e.message; return; }
+        wrap.remove();
+        renderPonteLocale(box);
       };
     });
   }

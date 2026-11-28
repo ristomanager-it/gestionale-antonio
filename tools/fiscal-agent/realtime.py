@@ -21,11 +21,19 @@ SVEGLIA = threading.Event()
 
 def ws_url():
     base = os.environ["SUPABASE_URL"].rstrip("/").replace("https://", "wss://")
-    key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+    # con il codice ponte si ascolta solo il canale "sveglia" dell'azienda, con la chiave pubblica
+    key = agent.ANON_KEY if agent.PONTE_TOKEN else os.environ["SUPABASE_SERVICE_ROLE_KEY"]
     return base + "/realtime/v1/websocket?apikey=" + key + "&vsn=1.0.0"
 
 
 def join_msg():
+    if agent.PONTE_TOKEN:
+        return json.dumps({
+            "topic": "realtime:" + agent.CANALE,
+            "event": "phx_join",
+            "payload": {"config": {"broadcast": {"self": False}, "private": False}},
+            "ref": "1",
+        })
     key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
     payload = {
         "config": {
@@ -76,7 +84,7 @@ def ascolta():
             except Exception:
                 return
             ev = m.get("event")
-            if ev == "postgres_changes":
+            if ev in ("postgres_changes", "broadcast"):
                 SVEGLIA.set()
             elif ev == "phx_reply" and m.get("ref") == "1":
                 stato = (m.get("payload") or {}).get("status")
@@ -114,7 +122,7 @@ def main():
                     SVEGLIA.set()
             except Exception as e:
                 print("Errore coda_stampe:", e, flush=True)
-            righe = agent.sb_get(agent.query_in_attesa())
+            righe = agent.fiscali_in_attesa()
             for riga in righe:
                 agent.elabora(riga)
             if len(righe) == 5:

@@ -18,8 +18,9 @@ function Trova-Python {
   return $null
 }
 
-function Leggi-Db($key, $percorso) {
-  Invoke-RestMethod -Uri "$sbUrl/rest/v1/$percorso" -Headers @{ apikey = $key; Authorization = "Bearer $key" }
+function Ponte-Api($token, $corpo) {
+  Invoke-RestMethod -Method Post -Uri "$sbUrl/functions/v1/ponte-api" -ContentType 'application/json' `
+    -Headers @{ 'x-ponte-token' = $token } -Body ($corpo | ConvertTo-Json -Compress)
 }
 
 Write-Host '== Ponte Ristoflow: installazione sul computer del locale =='
@@ -46,60 +47,41 @@ Remove-Item -Force -ErrorAction SilentlyContinue "$dir\.versione"
 if (-not (Test-Path "$dir\.env")) {
   Write-Host ''
   Write-Host '-> Configurazione (una volta sola)'
-  $sec = Read-Host 'Incolla la chiave service_role di Supabase (non si vede mentre incolli)' -AsSecureString
-  $key = ([Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))).Trim()
-
-  # Azienda: da ID, oppure cercando per nome o partita IVA
-  $az = $null
-  while (-not $az) {
-    $q = (Read-Host 'Azienda: ID, oppure parte del nome o la partita IVA').Trim()
-    if ($q -match '^[0-9a-fA-F-]{36}$') { $ris = @(Leggi-Db $key "aziende?id=eq.$q&select=id,nome") }
-    elseif ($q -match '^\d{11}$') { $ris = @(Leggi-Db $key "aziende?partita_iva=eq.$q&select=id,nome") }
-    else { $ris = @(Leggi-Db $key ("aziende?nome=ilike.*" + [uri]::EscapeDataString($q) + "*&select=id,nome&limit=10")) }
-    if ($ris.Count -eq 0) { Write-Host '   Nessuna azienda trovata, riprova.'; continue }
-    if ($ris.Count -eq 1) { $az = $ris[0] } else {
-      for ($i = 0; $i -lt $ris.Count; $i++) { Write-Host ("   [{0}] {1}" -f ($i + 1), $ris[$i].nome) }
-      $n = [int](Read-Host 'Numero')
-      if ($n -ge 1 -and $n -le $ris.Count) { $az = $ris[$n - 1] }
-    }
+  Write-Host '   Il codice del ponte si crea in Ristoflow: Configurazione > Cassa > Ponte del locale.'
+  $info = $null
+  while (-not $info) {
+    $token = (Read-Host 'Incolla il codice del ponte (inizia con rfp_)').Trim()
+    try { $info = Ponte-Api $token @{ azione = 'avvio' } } catch { Write-Host '   Codice non valido o revocato, riprova.' }
   }
-  Write-Host "   Azienda: $($az.nome)"
+  Write-Host "   Azienda: $($info.azienda)"
 
-  # Sede del locale in cui si trova questo computer
-  $sedi = @(Leggi-Db $key "sedi?azienda_id=eq.$($az.id)&attiva=not.is.false&select=id,nome&order=nome")
-  $sede = $null
-  if ($sedi.Count -eq 1) { $sede = $sedi[0] }
-  elseif ($sedi.Count -gt 1) {
+  # Sede: la decide il codice; se il codice vale per tutte le sedi si sceglie qui
+  $sedeId = if ($info.sede_id) { $info.sede_id } else { '' }
+  $sedi = @($info.sedi)
+  if (-not $sedeId -and $sedi.Count -eq 1) { $sedeId = $sedi[0].id }
+  elseif (-not $sedeId -and $sedi.Count -gt 1) {
     for ($i = 0; $i -lt $sedi.Count; $i++) { Write-Host ("   [{0}] {1}" -f ($i + 1), $sedi[$i].nome) }
     $n = [int](Read-Host 'In quale sede si trova questo computer? Numero')
-    if ($n -ge 1 -and $n -le $sedi.Count) { $sede = $sedi[$n - 1] }
+    if ($n -ge 1 -and $n -le $sedi.Count) { $sedeId = $sedi[$n - 1].id }
   }
-  $sedeId = if ($sede) { $sede.id } else { '' }
-  Write-Host "   Sede: $(if ($sede) { $sede.nome } else { 'tutte' })"
+  $nomeSede = ($sedi | Where-Object { $_.id -eq $sedeId } | Select-Object -First 1).nome
+  Write-Host "   Sede: $(if ($nomeSede) { $nomeSede } else { 'tutte' })"
 
   # Stampanti: proposte dalle configurazioni della sede (RT + comande)
-  $ip = @()
-  $filtro = if ($sedeId) { "&or=(sede_id.eq.$sedeId,sede_id.is.null)" } else { '' }
-  $ip += @(Leggi-Db $key "stampanti_fiscali?azienda_id=eq.$($az.id)&attiva=eq.true&select=ip$filtro") | ForEach-Object { $_.ip }
-  $ip += @(Leggi-Db $key "stampanti_comande?azienda_id=eq.$($az.id)&attiva=eq.true&select=ip$filtro") | ForEach-Object { $_.ip }
-  $ip = @($ip | Where-Object { $_ } | Select-Object -Unique)
-  $proposta = $ip -join ','
+  $proposta = ''
+  try { $proposta = (@((Ponte-Api $token @{ azione = 'stampanti'; sede_id = $sedeId }).ip) -join ',') } catch { }
   if ($proposta) { Write-Host "   Stampanti configurate per questa sede: $proposta" }
   else { Write-Host '   Nessuna stampante ancora configurata in Ristoflow per questa sede.' }
   $st = (Read-Host 'IP delle stampanti di questo locale separati da virgola (invio = quelle proposte)').Trim()
   if (-not $st) { $st = $proposta }
 
-  $nome = (Read-Host "Nome del ponte (invio = pc-$($env:COMPUTERNAME.ToLower()))").Trim()
-  if (-not $nome) { $nome = "pc-$($env:COMPUTERNAME.ToLower())" }
-
   @(
     "SUPABASE_URL=$sbUrl"
-    "SUPABASE_SERVICE_ROLE_KEY=$key"
-    "RISTOFLOW_AZIENDA_ID=$($az.id)"
+    "RISTOFLOW_PONTE_TOKEN=$token"
     "RISTOFLOW_SEDE_ID=$sedeId"
     "RISTOFLOW_STAMPANTI=$st"
-    "RISTOFLOW_PONTE_NOME=$nome"
   ) | Set-Content -Encoding ASCII "$dir\.env"
+  Write-Host "   Nome del ponte: $($info.nome)"
 } else { Write-Host '-> .env già presente: lo tengo (per rifarlo cancella il file .env e rilancia)' }
 
 Write-Host '-> Il PC non va in sospensione quando è attaccato alla corrente'
