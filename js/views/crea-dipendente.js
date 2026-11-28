@@ -370,15 +370,17 @@ export async function render(container) {
           <div class="form-group">
             <label>Reparto *</label>
 
-            <select id="reparto" class="input">
-              <option value="">Seleziona reparto</option>
-
-              ${(reparti || []).map(r => `
-                <option value="${r.id}">
-                  ${r.nome}
-                </option>
-              `).join("")}
-            </select>
+            <!-- Si sceglie un reparto esistente o se ne scrive uno nuovo: viene creato al salvataggio.
+                 Prima era una select sola e un'azienda nuova, senza reparti, non poteva creare
+                 il primo dipendente (pagina Reparti non raggiungibile dal menu). -->
+            <input id="reparto" class="input" list="reparti-elenco" autocomplete="off"
+              placeholder="${(reparti || []).length ? "Scegli o scrivi un reparto" : "Es. Cucina, Sala, Bar"}"
+              value="${(reparti || []).length === 1 ? String(reparti[0].nome).replace(/"/g, "&quot;") : ""}">
+            <datalist id="reparti-elenco">
+              ${[...new Set([...(reparti || []).map(r => r.nome), "Cucina", "Sala", "Bar", "Amministrazione"])]
+                .map(n => `<option value="${String(n).replace(/"/g, "&quot;")}"></option>`).join("")}
+            </datalist>
+            <div style="font-size:11px;color:#64748b;margin-top:4px;">Se il reparto non c'è ancora, scrivilo: lo crea da solo.</div>
           </div>
 
           <div class="form-group">
@@ -635,8 +637,27 @@ export async function render(container) {
 
     const ruolo = document.getElementById("ruolo").value.trim();
 
-    const reparto_id =
-      document.getElementById("reparto").value || null;
+    // reparto: esistente per nome, altrimenti si crea (vale anche per la prima volta)
+    const repartoNome = (document.getElementById("reparto").value || "").trim();
+    let reparto_id = null;
+    if (repartoNome) {
+      const esistente = (reparti || []).find(r => String(r.nome || "").trim().toLowerCase() === repartoNome.toLowerCase());
+      if (esistente) {
+        reparto_id = esistente.id;
+      } else {
+        const { data: nuovo, error: repErr } = await supabase
+          .from("reparti")
+          .insert({ nome: repartoNome, azienda_id: azienda.id, attivo: true })
+          .select("id, nome")
+          .single();
+        if (repErr || !nuovo) {
+          msg.innerHTML = `<span style="color:#dc2626;">Non riesco a creare il reparto: ${repErr?.message || "errore"}</span>`;
+          return;
+        }
+        if (Array.isArray(reparti)) reparti.push(nuovo);
+        reparto_id = nuovo.id;
+      }
+    }
 
     const sede_id =
       document.getElementById("sede").value || null;
