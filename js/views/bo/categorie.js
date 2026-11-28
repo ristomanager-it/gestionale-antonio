@@ -66,6 +66,16 @@ export async function render(container) {
       </select>
       <div style="font-size:11px;color:#64748b;margin-bottom:8px;">Vale per tutti i prodotti della categoria, tranne quelli con IVA propria.</div>
 
+      <label style="display:block;font-size:12px;font-weight:600;color:#64748b;margin-top:8px;">Dove esce la comanda</label>
+      <select id="cat-reparto-stampa" class="input">
+        <option value="">Automatico (dolci in pasticceria, bevande al bar, il resto in cucina)</option>
+        <option value="cucina">🍳 Cucina</option>
+        <option value="bar">🍸 Bar</option>
+        <option value="pizzeria">🍕 Pizzeria</option>
+        <option value="pasticceria">🍰 Pasticceria</option>
+      </select>
+      <div style="font-size:11px;color:#64748b;margin-bottom:8px;">I piatti di questa categoria escono sulla stampante di quel reparto (Configurazione › Cassa › Ponte del locale).</div>
+
       <label style="display:block;font-size:12px;font-weight:600;color:#64748b;margin-top:8px;">Menu del giorno: vale per la portata</label>
       <select id="cat-portata-mdg" class="input">
         <option value="">—</option>
@@ -325,6 +335,7 @@ export async function render(container) {
     qs("#cat-img-preview").innerText = "Nessuna foto"
     qs("#cat-ordine").value = 0
     qs("#cat-iva").value = "10"
+    qs("#cat-reparto-stampa").value = ""
     renderUpsell([])
     qs("#cat-portata-mdg").value = ""
     qs("#cat-upsell-frase").value = ""
@@ -385,6 +396,7 @@ export async function render(container) {
     }
     qs("#cat-ordine").value = c.ordine || 0
     qs("#cat-iva").value = String(c.aliquota_iva ?? 10)
+    qs("#cat-reparto-stampa").value = c.reparto_stampa || ""
     renderUpsell(c.upsell_categorie)
     qs("#cat-portata-mdg").value = c.portata_menu_giorno || ""
     qs("#cat-upsell-frase").value = c.upsell_frase || ""
@@ -416,6 +428,7 @@ export async function render(container) {
         visibile: qs("#cat-visibile").checked,
         ordine: Number(qs("#cat-ordine").value || 0),
         aliquota_iva: Number(qs("#cat-iva").value || 10),
+        reparto_stampa: qs("#cat-reparto-stampa").value || null,
         upsell_categorie: leggiUpsell(),
         upsell_frase: qs("#cat-upsell-frase").value.trim() || null,
         aggiunte: leggiAggiunte(),
@@ -442,6 +455,7 @@ export async function render(container) {
         visibile: qs("#cat-visibile").checked,
         ordine: Number(qs("#cat-ordine").value || 0),
         aliquota_iva: Number(qs("#cat-iva").value || 10),
+        reparto_stampa: qs("#cat-reparto-stampa").value || null,
         upsell_categorie: leggiUpsell(),
         upsell_frase: qs("#cat-upsell-frase").value.trim() || null,
         aggiunte: leggiAggiunte(),
