@@ -430,6 +430,14 @@ export async function render(container) {
 
       <div class="kpi-section-label">🧰 Strumenti</div>
       <div class="grid">
+        <div class="card" style="cursor:pointer;" onclick="window.location.hash='#/ponti-clienti'">
+          <div>
+            <div class="label">Cassa e stampanti</div>
+            <div class="title">Ponti dei clienti</div>
+            <div style="font-size:11px;color:#6b7280;margin-top:4px;">Chi è collegato, stampe ferme, errori</div>
+          </div>
+          <div class="icon">🔌</div>
+        </div>
         <div class="card" id="card-pulizia-storage" style="cursor:pointer;">
           <div>
             <div class="label">Manutenzione</div>

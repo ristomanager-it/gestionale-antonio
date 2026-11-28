@@ -833,7 +833,8 @@ export async function render(container) {
     }).join('');
 
     wrap.innerHTML =
-      '<div style="font-size:18px;font-weight:700;color:#0f172a;">🔌 Ponte del locale</div>'
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div style="font-size:18px;font-weight:700;color:#0f172a;">🔌 Ponte del locale</div>'
+      + '<button id="pl-proc" style="background:#f1f5f9;color:#0E5A7A;border:none;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;">📄 Procedura</button></div>'
       + '<div style="font-size:13px;color:#64748b;margin:2px 0 14px;">Il computer del locale che manda comande e scontrini alle stampanti e al registratore. Dal computer del locale premi "Crea e scarica il ponte", poi fai doppio clic sul file scaricato: si installa da solo.</div>'
       + '<div style="background:white;border:1px solid #e5e7eb;border-radius:14px;padding:16px;">'
       + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">'
@@ -842,9 +843,89 @@ export async function render(container) {
       + '</div>'
       + '<div id="pl-esito" style="font-size:13px;min-height:16px;"></div>'
       + (righe || '<div style="font-size:13px;color:#94a3b8;">Nessun ponte creato.</div>')
+      + '</div>'
+      + '<div style="background:white;border:1px solid #e5e7eb;border-radius:14px;padding:16px;margin-top:12px;">'
+      + '<div style="font-weight:700;font-size:15px;margin-bottom:4px;">📷 Collega una stampante dalla foto</div>'
+      + '<div style="font-size:13px;color:#64748b;margin-bottom:10px;">Fotografa l\'etichetta della stampante o il foglio di rete che stampa da sola: Tony riconosce registratore, stampante comande o etichette e la collega a ' + esc(nomeSede(currentSedeId)) + '.</div>'
+      + '<input type="file" id="pl-foto" accept="image/*" capture="environment" multiple style="display:none;">'
+      + '<button id="pl-foto-btn" style="background:#7c3aed;color:white;border:none;padding:10px 16px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:600;">📷 Fai la foto</button>'
+      + '<div id="pl-foto-esito" style="margin-top:10px;font-size:13px;"></div>'
       + '</div>';
 
+    // ── foto della stampante: Tony legge, l'admin conferma con un tocco ──
+    const fotoInput = wrap.querySelector('#pl-foto');
+    const fotoEsito = wrap.querySelector('#pl-foto-esito');
+    let fotoFatte = [];
+    wrap.querySelector('#pl-foto-btn').onclick = function () { fotoFatte = []; fotoInput.click(); };
+    async function inDataUrl(file) {
+      let f = file;
+      try { const m = await import('../../utils/immagini.js'); f = await m.comprimiImmagine(file, { latoMax: 1800, pesoObiettivo: 900 * 1024 }); } catch (e) { /* originale */ }
+      return await new Promise(function (ok, ko) { const r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = ko; r.readAsDataURL(f); });
+    }
+    fotoInput.onchange = async function () {
+      const files = Array.from(fotoInput.files || []).slice(0, 3);
+      fotoInput.value = '';
+      if (!files.length) return;
+      fotoEsito.innerHTML = '<div style="color:#7c3aed;">🤖 Tony sta guardando la foto…</div>';
+      for (const f of files) fotoFatte.push(await inDataUrl(f));
+      fotoFatte = fotoFatte.slice(-3);
+      const { data: r, error: e } = await supa().functions.invoke('stampante-foto', { body: { azione: 'leggi', azienda_id: aziendaId, immagini: fotoFatte } });
+      if (e || !r?.ok) { fotoEsito.innerHTML = '<div style="color:#dc2626;">❌ ' + esc(r?.errore || e?.message || 'Non riuscito') + '</div>'; return; }
+      mostraProposta(r);
+    };
+    function mostraProposta(r) {
+      const st = r.stampante;
+      const nomiTipo = { fiscale: '🧾 Registratore fiscale (RT)', comande: '🖨️ Stampante comande', etichette: '🏷️ Stampante etichette', sconosciuto: '❓ Non ho capito che stampante è' };
+      const btnStile = 'border:none;padding:10px 14px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:600;margin:4px 4px 0 0;';
+      let azioni = '';
+      if (st.tipo === 'comande') {
+        azioni = '<div style="font-size:13px;margin:8px 0 2px;">Dove stampa le comande?</div>'
+          + [['cucina','🍳 Cucina'],['bar','🍸 Bar'],['pizzeria','🍕 Pizzeria'],['pasticceria','🍰 Pasticceria'],['preconto','🧾 Preconti cassa']]
+            .map(function (x) { return '<button data-salva="comande" data-reparto="' + x[0] + '" style="' + btnStile + 'background:#0E5A7A;color:white;">' + x[1] + '</button>'; }).join('');
+      } else if (st.tipo === 'fiscale' || st.tipo === 'etichette') {
+        azioni = '<button data-salva="' + st.tipo + '" style="' + btnStile + 'background:#16a34a;color:white;">✅ Collega</button>';
+      } else {
+        azioni = '<div style="font-size:13px;margin:8px 0 2px;">Che stampante è?</div>'
+          + '<button data-tipo="fiscale" style="' + btnStile + 'background:#f1f5f9;">🧾 Registratore fiscale</button>'
+          + '<button data-tipo="comande" style="' + btnStile + 'background:#f1f5f9;">🖨️ Comande</button>'
+          + '<button data-tipo="etichette" style="' + btnStile + 'background:#f1f5f9;">🏷️ Etichette</button>';
+      }
+      fotoEsito.innerHTML = '<div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:10px;padding:12px;">'
+        + '<div style="font-weight:700;font-size:15px;">' + nomiTipo[st.tipo] + '</div>'
+        + '<div style="color:#334155;margin-top:4px;">' + esc([st.marca, st.modello].filter(Boolean).join(' ') || 'Modello non letto')
+        + (st.matricola ? ' · matricola <b>' + esc(st.matricola) + '</b>' : '') + '</div>'
+        + '<div style="margin-top:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>Indirizzo IP:</span>'
+        + '<input id="pl-foto-ip" class="input" value="' + esc(st.ip) + '" placeholder="es. 192.168.1.50" style="width:160px;"></div>'
+        + (r.come_trovare_ip ? '<div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:8px;margin-top:8px;color:#9a3412;">L\'IP non si legge. ' + esc(r.come_trovare_ip)
+            + '<br><button id="pl-foto-altra" style="' + btnStile + 'background:#7c3aed;color:white;margin-top:6px;">📷 Aggiungi la foto del foglio</button></div>' : '')
+        + (r.gia_collegata ? '<div style="color:#d97706;margin-top:8px;">⚠️ Con questo IP c\'è già: ' + esc(r.gia_collegata.nome) + '</div>' : '')
+        + '<div style="margin-top:6px;">' + azioni + '</div>'
+        + '<div id="pl-foto-salva-esito" style="margin-top:8px;"></div></div>';
+      const altra = fotoEsito.querySelector('#pl-foto-altra');
+      if (altra) altra.onclick = function () { fotoInput.click(); };
+      fotoEsito.querySelectorAll('[data-tipo]').forEach(function (b) {
+        b.onclick = function () { st.tipo = b.dataset.tipo; mostraProposta(r); };
+      });
+      fotoEsito.querySelectorAll('[data-salva]').forEach(function (b) {
+        b.onclick = async function () {
+          const out = fotoEsito.querySelector('#pl-foto-salva-esito');
+          st.ip = (fotoEsito.querySelector('#pl-foto-ip').value || '').trim();
+          if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(st.ip)) { out.innerHTML = '<span style="color:#dc2626;">Serve l\'indirizzo IP (es. 192.168.1.50).</span>'; return; }
+          b.disabled = true;
+          const { data: s2, error: e2 } = await supa().functions.invoke('stampante-foto', { body: {
+            azione: 'salva', azienda_id: aziendaId, sede_id: currentSedeId || null, stampante: st, reparto: b.dataset.reparto || null } });
+          b.disabled = false;
+          if (e2 || !s2?.ok) { out.innerHTML = '<span style="color:#dc2626;">❌ ' + esc(s2?.errore || e2?.message || 'Non salvata') + '</span>'; return; }
+          fotoEsito.innerHTML = '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;color:#166534;">✅ <b>' + esc(s2.creata?.nome || 'Stampante') + '</b> collegata.'
+            + (s2.ponti_aggiornati ? ' Il ponte del locale la usa entro 30 secondi.' : ' Installa il ponte su un computer del locale per farla stampare.')
+            + '<br><button id="pl-foto-ancora" style="' + btnStile + 'background:#7c3aed;color:white;margin-top:8px;">📷 Collega un\'altra stampante</button></div>';
+          fotoEsito.querySelector('#pl-foto-ancora').onclick = function () { fotoFatte = []; fotoInput.click(); };
+        };
+      });
+    }
+
     const esitoEl = wrap.querySelector('#pl-esito');
+    wrap.querySelector('#pl-proc').onclick = function () { apriProceduraPonte(nomeSede(currentSedeId)); };
     const btn = wrap.querySelector('#pl-crea');
     btn.onclick = async function () {
       btn.disabled = true;
@@ -854,7 +935,14 @@ export async function render(container) {
       if (e || !data?.token) { esitoEl.textContent = '❌ ' + (e?.message || 'Creazione non riuscita'); return; }
       // file .cmd con il codice dentro: doppio clic e il ponte si installa da solo
       const cmd = ['@echo off', 'title Ristoflow - installazione del ponte',
-        'echo Installo il ponte Ristoflow su questo computer...',
+        'echo ==================================================',
+        'echo   PONTE RISTOFLOW - installazione',
+        'echo ==================================================',
+        'echo  1. Lascia aperta questa finestra: ci vogliono 2-3 minuti.',
+        'echo  2. Quando chiede le stampanti premi INVIO per confermare.',
+        'echo  3. Alla fine deve comparire: Realtime iscrizione: ok',
+        'echo  Il computer deve restare acceso durante il servizio.',
+        'echo.',
         'set "RISTOFLOW_PONTE_TOKEN=' + data.token + '"',
         'powershell -NoProfile -ExecutionPolicy Bypass -Command "' + comando + '"',
         'echo.', 'pause'].join('\r\n') + '\r\n';
@@ -874,6 +962,7 @@ export async function render(container) {
         + '<div style="font-size:12px;color:#64748b;margin-top:8px;">Il file contiene il codice del ponte: non mandarlo ad altri e cancellalo dopo l\'installazione.</div>'
         + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">'
         + '<button id="pl-riscarica" style="background:#166534;color:white;border:none;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:12px;">Scarica di nuovo</button>'
+        + '<button id="pl-procedura" style="background:#0E5A7A;color:white;border:none;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:12px;">📄 Procedura da stampare</button>'
         + '<button id="pl-manuale" style="background:#e2e8f0;color:#334155;border:none;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:12px;">Installazione a mano (PowerShell)</button>'
         + '</div>'
         + '<div id="pl-manuale-box" style="display:none;margin-top:10px;">'
@@ -883,6 +972,7 @@ export async function render(container) {
         + '<code style="display:block;background:#0f172a;color:#fde68a;padding:8px;border-radius:8px;font-size:12px;word-break:break-all;margin:4px 0 0;">' + esc(data.token) + '</code>'
         + '</div></div>';
       wrap.querySelector('#pl-riscarica').onclick = scarica;
+      wrap.querySelector('#pl-procedura').onclick = function () { apriProceduraPonte(nomeSede(currentSedeId)); };
       wrap.querySelector('#pl-manuale').onclick = function () { wrap.querySelector('#pl-manuale-box').style.display = 'block'; };
     };
     wrap.querySelectorAll('[data-revoca-ponte]').forEach(function (b) {
@@ -894,6 +984,50 @@ export async function render(container) {
         renderPonteLocale(box);
       };
     });
+  }
+
+  // Procedura del ponte da stampare o salvare in PDF (senza il codice: quello resta nel file scaricato)
+  function apriProceduraPonte(sede) {
+    const w = window.open('', '_blank');
+    if (!w) { alert('Il browser ha bloccato la finestra: consenti i popup per stampare la procedura.'); return; }
+    const azienda = esc(window.state?.aziendaAttiva?.nome || window.state?.azienda?.nome || '');
+    w.document.write('<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Ponte Ristoflow - procedura</title>'
+      + '<!-- rf-senza-contatore: stampa interna -->'
+      + '<style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:720px;margin:30px auto;padding:0 20px;color:#0f172a;line-height:1.5}'
+      + 'h1{font-size:24px;margin:0}h2{font-size:17px;margin:26px 0 6px;color:#0E5A7A}li{margin:5px 0}'
+      + '.box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px}.sub{color:#64748b}'
+      + '@media print{button{display:none}}</style></head><body>'
+      + '<button onclick="window.print()" style="float:right;padding:8px 14px;border-radius:8px;border:none;background:#0E5A7A;color:white;cursor:pointer;">🖨️ Stampa</button>'
+      + '<h1>🔌 Ponte del locale</h1><div class="sub">' + azienda + (sede ? ' · ' + esc(sede) : '') + ' · ' + new Date().toLocaleDateString('it-IT') + '</div>'
+      + '<p>Il ponte è il computer del locale che manda <b>comande</b> e <b>scontrini</b> alle stampanti e al registratore fiscale. Deve stare nella stessa rete delle stampanti e restare acceso durante il servizio.</p>'
+      + '<h2>1. Prima di cominciare</h2><ul>'
+      + '<li>Computer <b>Windows</b> del locale, collegato alla rete delle stampanti (meglio col cavo).</li>'
+      + '<li>Registratore fiscale e stampanti <b>accesi</b> e collegati alla stessa rete.</li>'
+      + '<li>Il registratore deve essere già attivato dal tecnico.</li></ul>'
+      + '<h2>2. Installare il ponte</h2><ol>'
+      + '<li>Dal computer del locale apri Ristoflow › Configurazione › Cassa › <b>Ponte del locale</b>.</li>'
+      + '<li>Premi <b>⬇️ Crea e scarica il ponte</b>: si scarica <b>Installa-ponte-Ristoflow.cmd</b>.</li>'
+      + '<li>Apri la cartella <b>Download</b> e fai <b>doppio clic</b> sul file.</li>'
+      + '<li>Se compare <i>“Windows ha protetto il PC”</i>: premi <b>Ulteriori informazioni</b> e poi <b>Esegui comunque</b>.</li>'
+      + '<li>Aspetta 2-3 minuti. Quando chiede le stampanti premi <b>Invio</b>.</li>'
+      + '<li>Alla fine deve comparire <b>Realtime iscrizione: ok</b>. Chiudi la finestra: il ponte resta acceso da solo e riparte a ogni accensione.</li>'
+      + '<li>Cancella il file scaricato: contiene il codice del ponte.</li></ol>'
+      + '<h2>3. Collegare le stampanti</h2><ol>'
+      + '<li>Nella stessa pagina premi <b>📷 Fai la foto</b> e fotografa l\'etichetta della stampante.</li>'
+      + '<li>Se Tony non legge l\'indirizzo IP, fai uscire il foglio di rete e fotografalo:'
+      + '<div class="box">Stampanti Epson TM (comande): spegnila, tieni premuto <b>FEED</b>, riaccendila e lascia il tasto quando stampa.<br>'
+      + 'Brother QL (etichette): tieni premuto il tasto di taglio finché esce il foglio.<br>'
+      + 'Registratore fiscale: stampa le impostazioni di rete dal menu, oppure chiedi l\'IP al tecnico.</div></li>'
+      + '<li>Per le stampanti comande tocca il reparto: Cucina, Bar, Pizzeria, Pasticceria o Preconti.</li>'
+      + '<li>Il ponte usa la nuova stampante entro 30 secondi, senza toccare il computer.</li></ol>'
+      + '<h2>4. Prova</h2><ol><li>Manda una comanda di prova per ogni reparto.</li><li>Fai uno scontrino di prova e controlla l\'IVA sul foglio.</li>'
+      + '<li>In <b>Ponte del locale</b> il ponte deve risultare 🟢 collegato.</li></ol>'
+      + '<h2>Se qualcosa non va</h2><ul>'
+      + '<li><b>🔴 fermo</b>: il computer è spento, in sospensione o fuori rete. Riaccendilo: il ponte riparte da solo.</li>'
+      + '<li><b>Una stampante non stampa</b>: controlla che sia accesa e che l\'IP non sia cambiato (rifai la foto del foglio di rete).</li>'
+      + '<li><b>Computer cambiato o perso</b>: premi <b>Revoca</b> sul vecchio ponte e installane uno nuovo.</li></ul>'
+      + '</body></html>');
+    w.document.close();
   }
 
   function esc(v) {

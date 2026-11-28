@@ -59,10 +59,21 @@ def _req(metodo, path, body=None, prefer=None):
         return json.loads(dati) if dati else None
 
 
+def applica_config(cfg):
+    """Stampanti aggiunte dall'app (anche dalla foto): il ponte le prende al volo, senza riavvio."""
+    if not isinstance(cfg, dict) or not cfg.get("stampanti"):
+        return
+    nuove = [x.strip() for x in str(cfg["stampanti"]).split(",") if x.strip()]
+    if nuove and nuove != agent.STAMPANTI:
+        agent.STAMPANTI = nuove
+        print("Stampanti aggiornate dall'app:", ",".join(nuove), flush=True)
+
+
 def battito(errore=None):
     if agent.PONTE_TOKEN:
         out = agent.api("battito", versione=versione(), ip_locale=ip_locali(),
-                        ultimo_errore=(str(errore)[:300] if errore else None))
+                        ultimo_errore=(str(errore)[:300] if errore else None), stampanti=agent.STAMPANTI)
+        applica_config(out.get("config"))
         rich = out.get("riavvio_richiesto_il")
         if rich and datetime.datetime.fromisoformat(str(rich).replace("Z", "+00:00")) > AVVIO:
             print("Riavvio richiesto da remoto: mi aggiorno e riparto", flush=True)
@@ -77,8 +88,9 @@ def battito(errore=None):
         "ip_locale": ip_locali(),
         "ultimo_errore": (str(errore)[:300] if errore else None),
     }, "resolution=merge-duplicates,return=minimal")
-    righe = _req("GET", "agenti_ponte?id=eq." + nome() + "&select=riavvio_richiesto_il") or []
+    righe = _req("GET", "agenti_ponte?id=eq." + nome() + "&select=riavvio_richiesto_il,config") or []
     rich = (righe[0] or {}).get("riavvio_richiesto_il") if righe else None
+    applica_config((righe[0] or {}).get("config") if righe else None)
     if rich:
         quando = datetime.datetime.fromisoformat(str(rich).replace("Z", "+00:00"))
         if quando > AVVIO:

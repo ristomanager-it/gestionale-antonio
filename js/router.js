@@ -8,7 +8,7 @@ window.initMenu = initMenu;
    Bumpare APP_V a ogni deploy: tutti i moduli vengono
    riscaricati subito dai browser, senza aspettare la cache.
 ========================================================= */
-const APP_V = "20261128-3";
+const APP_V = "20261128-4";
 window.APP_V = APP_V;
 
 // ── AGGIORNAMENTO AUTOMATICO ──
@@ -109,6 +109,7 @@ const routes = {
   "home-operatore": () => imp("./views/home-operatore.js"),
 
   homePiattaforma: () => imp("./views/home-piattaforma.js"),
+  "ponti-clienti": () => imp("./views/ponti-clienti.js"),
   "home-agente": () => imp("./views/home-agente.js"),
   "home-supporto": () => imp("./views/home-supporto.js"),
   "registro-supporto": () => imp("./views/registro-supporto.js"),
@@ -393,6 +394,8 @@ const PLATFORM_ROUTES = new Set([
   "registro-supporto",
   // regole scritte dai clienti da portare a tutti: solo superadmin
   "regole-clienti",
+  // ponti di stampa di tutti i clienti
+  "ponti-clienti",
 ]);
 
 const PREHOME_ROUTES = new Set([
