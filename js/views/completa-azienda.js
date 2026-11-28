@@ -178,21 +178,21 @@ async function renderWizard(container, azienda, inModifica) {
       </div>
       <div class="form-group">
         <label style="font-size:12px;font-weight:600;color:#64748b;">Indirizzo *</label>
-        <input id="wz-indirizzo" class="input" value="${esc(s.indirizzo)}" placeholder="Via Roma 1">
+        <input id="wz-indirizzo" class="input" value="${esc(s.indirizzo || p.indirizzo)}" placeholder="Via Roma 1">
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
         <div class="form-group">
           <label style="font-size:12px;font-weight:600;color:#64748b;">Città *</label>
-          <input id="wz-citta" class="input" value="${esc(s.citta)}" placeholder="Roma">
+          <input id="wz-citta" class="input" value="${esc(s.citta || p.citta)}" placeholder="Roma">
         </div>
         <div class="form-group">
           <label style="font-size:12px;font-weight:600;color:#64748b;">CAP</label>
-          <input id="wz-cap" class="input" value="${esc(s.cap)}" placeholder="00100">
+          <input id="wz-cap" class="input" value="${esc(p.cap)}" placeholder="00100">
         </div>
       </div>
       <div class="form-group">
         <label style="font-size:12px;font-weight:600;color:#64748b;">Provincia</label>
-        <input id="wz-provincia" class="input" value="${esc(s.provincia)}" placeholder="RM">
+        <input id="wz-provincia" class="input" value="${esc(p.provincia)}" placeholder="RM">
       </div>
 
       <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-top:12px;">
