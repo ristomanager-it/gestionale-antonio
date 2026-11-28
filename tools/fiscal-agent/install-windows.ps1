@@ -1,5 +1,5 @@
 # Ponte Ristoflow sul computer del locale (Windows): il PC stesso fa da ponte verso RT e stampanti.
-# Uso, da PowerShell sul PC del locale (stessa rete di RT e stampanti):
+# Uso: doppio clic sul file scaricato da Ristoflow (Configurazione > Cassa > Ponte del locale), oppure da PowerShell:
 #   irm https://raw.githubusercontent.com/ristomanager-it/gestionale-antonio/main/tools/fiscal-agent/install-windows.ps1 | iex
 # Per rifare la configurazione: cancella %USERPROFILE%\ristoflow-ponte\.env e rilancia.
 $ErrorActionPreference = 'Stop'
@@ -44,11 +44,17 @@ foreach ($f in 'agent.py','realtime.py','stampe.py','ponte.py','avvia.py') {
 }
 Remove-Item -Force -ErrorAction SilentlyContinue "$dir\.versione"
 
-if (-not (Test-Path "$dir\.env")) {
+# Dal file scaricato dall'app il codice arriva gia' pronto: si rifa' sempre la configurazione
+$codiceDato = "$env:RISTOFLOW_PONTE_TOKEN".Trim()
+if ($codiceDato -or -not (Test-Path "$dir\.env")) {
   Write-Host ''
   Write-Host '-> Configurazione (una volta sola)'
   Write-Host '   Il codice del ponte si crea in Ristoflow: Configurazione > Cassa > Ponte del locale.'
   $info = $null
+  if ($codiceDato) {
+    $token = $codiceDato
+    try { $info = Ponte-Api $token @{ azione = 'avvio' } } catch { Write-Host '   Il codice nel file non vale più: creane uno nuovo in Ristoflow.' }
+  }
   while (-not $info) {
     $token = (Read-Host 'Incolla il codice del ponte (inizia con rfp_)').Trim()
     try { $info = Ponte-Api $token @{ azione = 'avvio' } } catch { Write-Host '   Codice non valido o revocato, riprova.' }

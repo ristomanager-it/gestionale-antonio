@@ -834,11 +834,11 @@ export async function render(container) {
 
     wrap.innerHTML =
       '<div style="font-size:18px;font-weight:700;color:#0f172a;">🔌 Ponte del locale</div>'
-      + '<div style="font-size:13px;color:#64748b;margin:2px 0 14px;">Il computer del locale che manda comande e scontrini alle stampanti e al registratore. Crea un codice, poi sul computer apri PowerShell, incolla il comando qui sotto e, quando lo chiede, il codice.</div>'
+      + '<div style="font-size:13px;color:#64748b;margin:2px 0 14px;">Il computer del locale che manda comande e scontrini alle stampanti e al registratore. Dal computer del locale premi "Crea e scarica il ponte", poi fai doppio clic sul file scaricato: si installa da solo.</div>'
       + '<div style="background:white;border:1px solid #e5e7eb;border-radius:14px;padding:16px;">'
       + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">'
       + '<input id="pl-nome" class="input" placeholder="Nome (es. PC cassa)" style="flex:1;min-width:180px;">'
-      + '<button id="pl-crea" style="background:#0E5A7A;color:white;border:none;padding:9px 16px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;">Crea codice per ' + esc(nomeSede(currentSedeId)) + '</button>'
+      + '<button id="pl-crea" style="background:#0E5A7A;color:white;border:none;padding:9px 16px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;">⬇️ Crea e scarica il ponte · ' + esc(nomeSede(currentSedeId)) + '</button>'
       + '</div>'
       + '<div id="pl-esito" style="font-size:13px;min-height:16px;"></div>'
       + (righe || '<div style="font-size:13px;color:#94a3b8;">Nessun ponte creato.</div>')
@@ -852,16 +852,38 @@ export async function render(container) {
       const { data, error: e } = await supa().rpc('crea_token_ponte', { p_azienda: aziendaId, p_sede: currentSedeId || null, p_nome: nome || null });
       btn.disabled = false;
       if (e || !data?.token) { esitoEl.textContent = '❌ ' + (e?.message || 'Creazione non riuscita'); return; }
+      // file .cmd con il codice dentro: doppio clic e il ponte si installa da solo
+      const cmd = ['@echo off', 'title Ristoflow - installazione del ponte',
+        'echo Installo il ponte Ristoflow su questo computer...',
+        'set "RISTOFLOW_PONTE_TOKEN=' + data.token + '"',
+        'powershell -NoProfile -ExecutionPolicy Bypass -Command "' + comando + '"',
+        'echo.', 'pause'].join('\r\n') + '\r\n';
+      const scarica = function () {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([cmd], { type: 'application/octet-stream' }));
+        a.download = 'Installa-ponte-Ristoflow.cmd';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      };
+      scarica();
       esitoEl.innerHTML = '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;margin-bottom:10px;">'
-        + '<div style="font-weight:700;color:#166534;margin-bottom:6px;">✅ Codice creato: copialo adesso, non si vedrà più</div>'
-        + '<div style="font-size:12px;color:#334155;">1. Sul computer del locale apri PowerShell e incolla:</div>'
+        + '<div style="font-weight:700;color:#166534;margin-bottom:6px;">✅ Ponte scaricato: Installa-ponte-Ristoflow.cmd</div>'
+        + '<div style="font-size:13px;color:#334155;line-height:1.5;">1. Apri la cartella <b>Download</b> e fai <b>doppio clic</b> sul file.<br>'
+        + '2. Se Windows dice "Windows ha protetto il PC": premi <b>Ulteriori informazioni</b> e poi <b>Esegui comunque</b>.<br>'
+        + '3. Conferma le stampanti proposte con <b>Invio</b>. Fatto: il ponte resta acceso da solo.</div>'
+        + '<div style="font-size:12px;color:#64748b;margin-top:8px;">Il file contiene il codice del ponte: non mandarlo ad altri e cancellalo dopo l\'installazione.</div>'
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">'
+        + '<button id="pl-riscarica" style="background:#166534;color:white;border:none;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:12px;">Scarica di nuovo</button>'
+        + '<button id="pl-manuale" style="background:#e2e8f0;color:#334155;border:none;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:12px;">Installazione a mano (PowerShell)</button>'
+        + '</div>'
+        + '<div id="pl-manuale-box" style="display:none;margin-top:10px;">'
+        + '<div style="font-size:12px;color:#334155;">In PowerShell incolla:</div>'
         + '<code style="display:block;background:#0f172a;color:#e2e8f0;padding:8px;border-radius:8px;font-size:11px;word-break:break-all;margin:4px 0 8px;">' + esc(comando) + '</code>'
-        + '<div style="font-size:12px;color:#334155;">2. Quando chiede il codice del ponte incolla:</div>'
-        + '<code id="pl-codice" style="display:block;background:#0f172a;color:#fde68a;padding:8px;border-radius:8px;font-size:12px;word-break:break-all;margin:4px 0 8px;">' + esc(data.token) + '</code>'
-        + '<button id="pl-copia" style="background:#166534;color:white;border:none;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:12px;">Copia codice</button>'
-        + '</div>';
-      const c = wrap.querySelector('#pl-copia');
-      if (c) c.onclick = function () { navigator.clipboard?.writeText(data.token).then(function () { c.textContent = 'Copiato ✓'; }); };
+        + '<div style="font-size:12px;color:#334155;">e, quando lo chiede, il codice:</div>'
+        + '<code style="display:block;background:#0f172a;color:#fde68a;padding:8px;border-radius:8px;font-size:12px;word-break:break-all;margin:4px 0 0;">' + esc(data.token) + '</code>'
+        + '</div></div>';
+      wrap.querySelector('#pl-riscarica').onclick = scarica;
+      wrap.querySelector('#pl-manuale').onclick = function () { wrap.querySelector('#pl-manuale-box').style.display = 'block'; };
     };
     wrap.querySelectorAll('[data-revoca-ponte]').forEach(function (b) {
       b.onclick = async function () {
