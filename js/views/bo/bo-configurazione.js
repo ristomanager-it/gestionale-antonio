@@ -3294,6 +3294,10 @@ export async function render(container) {
       if (clEs) { clEs.textContent = clarityId ? (clLink ? '✓ Ho preso la sigla dal link: ' + clarityId : '✓ Sigla valida') : ''; clEs.style.color = '#15803d'; }
       const { error } = await supa().from('azienda_identita').upsert({
         azienda_id: aziendaId,
+        // Golden Circle: il modulo li mostrava e Tony li compilava, ma il salvataggio non li scriveva mai
+        gc_why: (box.querySelector('#id-why')?.value || '').trim() || null,
+        gc_how: (box.querySelector('#id-how')?.value || '').trim() || null,
+        gc_what: (box.querySelector('#id-what')?.value || '').trim() || null,
         vision: box.querySelector('#id-vision').value.trim() || null,
         mission: box.querySelector('#id-mission').value.trim() || null,
         posizionamento: box.querySelector('#id-posizionamento').value.trim() || null,
