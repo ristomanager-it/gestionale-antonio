@@ -359,8 +359,36 @@ export async function render(container) {
         ${nStF ? "✅" : "⬜"} Registratore fiscale ${nStF ? "collegato" : "da collegare"}<br>
         ${nStC ? "✅" : "⬜"} Stampanti comande: ${nStC || 0}
       </div>
-      <div style="font-size:12px;color:#64748b;margin:6px 0 10px;">Dal computer del locale: scarica il ponte con un clic, poi fotografa l'etichetta di ogni stampante.</div>
-      <button class="al-btn" onclick="location.hash='#/bo-configurazione?tab=cassa'">Vai a Cassa e stampanti</button>`;
+      <div style="font-size:12px;color:#64748b;margin:6px 0 10px;">Apri questa pagina <b>dal computer del locale</b> (Windows, nella stessa rete delle stampanti) e premi il pulsante: si scarica il ponte con il codice dentro. Doppio clic sul file e si installa da solo.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="al-ponte" class="al-btn">⬇️ Scarica il ponte per questo computer</button>
+        <button class="al-btn sec" onclick="location.hash='#/bo-configurazione?tab=cassa'">📷 Collega le stampanti</button>
+      </div>
+      <div id="al-ponte-esito" class="al-esito"></div>`;
+    b.querySelector("#al-ponte").onclick = async (ev) => {
+      const esito = b.querySelector("#al-ponte-esito");
+      ev.target.disabled = true;
+      const { data, error } = await supabase.rpc("crea_token_ponte", { p_azienda: aziendaId, p_sede: sede?.id || null, p_nome: "PC cassa" });
+      ev.target.disabled = false;
+      if (error || !data?.token) { esito.innerHTML = '<span style="color:#dc2626;">❌ ' + esc(error?.message || "Non riuscito: solo l'admin può creare il ponte") + "</span>"; return; }
+      const comando = "irm https://raw.githubusercontent.com/ristomanager-it/gestionale-antonio/main/tools/fiscal-agent/install-windows.ps1 | iex";
+      const cmd = ["@echo off", "title Ristoflow - installazione del ponte",
+        "echo ==================================================", "echo   PONTE RISTOFLOW - installazione", "echo ==================================================",
+        "echo  1. Lascia aperta questa finestra: ci vogliono 2-3 minuti.", "echo  2. Quando chiede le stampanti premi INVIO per confermare.",
+        "echo  3. Alla fine deve comparire: Realtime iscrizione: ok", "echo  Il computer deve restare acceso durante il servizio.", "echo.",
+        'set "RISTOFLOW_PONTE_TOKEN=' + data.token + '"',
+        'powershell -NoProfile -ExecutionPolicy Bypass -Command "' + comando + '"', "echo.", "pause"].join("\r\n") + "\r\n";
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([cmd], { type: "application/octet-stream" }));
+      link.download = "Installa-ponte-Ristoflow.cmd";
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+      esito.innerHTML = '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px;color:#166534;line-height:1.5;">✅ Scaricato <b>Installa-ponte-Ristoflow.cmd</b><br>'
+        + "1. Apri la cartella <b>Download</b> e fai <b>doppio clic</b> sul file.<br>"
+        + "2. Se Windows dice \"Windows ha protetto il PC\": <b>Ulteriori informazioni</b> › <b>Esegui comunque</b>.<br>"
+        + "3. Premi <b>Invio</b> quando chiede le stampanti. Poi collega le stampanti con la foto.<br>"
+        + '<span style="font-size:12px;color:#64748b;">Il file contiene il codice del ponte: cancellalo dopo l\'installazione.</span></div>';
+    };
   });
 
   aggiornaBarra();
