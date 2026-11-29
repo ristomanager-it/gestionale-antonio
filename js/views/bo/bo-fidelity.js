@@ -393,11 +393,33 @@ export async function render(container) {
           <div><label class="fi-label">Punti per ogni € speso</label>
             <input id="cfg-ppe" class="fi-input" type="number" step="0.1" min="0.1" value="${cfg.punti_per_euro||1}"></div>
           <div><label class="fi-label">Sconto benvenuto (%)</label>
-            <input id="cfg-sconto" class="fi-input" type="number" step="1" min="0" max="100" value="${cfg.sconto_benvenuto_perc||10}"></div>
+            <input id="cfg-sconto" class="fi-input" type="number" step="1" min="0" max="100" value="${cfg.sconto_benvenuto_perc ?? 10}"></div>
           <div><label class="fi-label">Punti bonus iscrizione</label>
-            <input id="cfg-bonus-iscr" class="fi-input" type="number" min="0" value="${cfg.bonus_benvenuto_punti||50}"></div>
+            <input id="cfg-bonus-iscr" class="fi-input" type="number" min="0" value="${cfg.bonus_benvenuto_punti ?? 50}"></div>
           <div><label class="fi-label">Punti bonus compleanno</label>
             <input id="cfg-bonus-compl" class="fi-input" type="number" min="0" value="${cfg.bonus_compleanno_punti||100}"></div>
+        </div>
+      </div>
+
+      <div class="fi-card">
+        <div style="font-size:16px;font-weight:800;margin-bottom:4px;">🧾 In cassa (Comande)</div>
+        <div style="font-size:12px;color:#64748b;margin-bottom:14px;">Come si propone la tessera a chi paga. Componi tu cosa offre e cosa chiedere.</div>
+        <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:14px;margin-bottom:10px;"><input type="checkbox" id="cfg-in-cassa" style="accent-color:#0E5A7A;width:18px;height:18px;margin-top:1px;" ${cfg.in_cassa !== false ? "checked" : ""}><span><b>Proponi la tessera in cassa</b><br><span style="font-size:12px;color:#64748b;">Spento: in Comande non compare niente.</span></span></label>
+        <div id="cfg-cassa-dettagli">
+          <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;margin:6px 0 8px;">Cosa offre</div>
+          <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:14px;margin-bottom:10px;"><input type="checkbox" id="cfg-usa-sconto" style="accent-color:#0E5A7A;width:18px;height:18px;margin-top:1px;" ${cfg.usa_sconto !== false ? "checked" : ""}><span><b>Sconto di benvenuto sul conto di oggi</b><br><span style="font-size:12px;color:#64748b;">Solo a chi fa la tessera la prima volta, e solo se nel conto non c'è già un'altra promo. Percentuale qui sopra.</span></span></label>
+          <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:14px;margin-bottom:10px;"><input type="checkbox" id="cfg-usa-bonus" style="accent-color:#0E5A7A;width:18px;height:18px;margin-top:1px;" ${cfg.usa_bonus !== false ? "checked" : ""}><span><b>Punti di benvenuto all'iscrizione</b><br><span style="font-size:12px;color:#64748b;">Quanti: qui sopra, Punti bonus iscrizione.</span></span></label>
+          <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:14px;margin-bottom:10px;"><input type="checkbox" id="cfg-usa-punti" style="accent-color:#0E5A7A;width:18px;height:18px;margin-top:1px;" ${cfg.usa_punti !== false ? "checked" : ""}><span><b>Punti sul conto</b><br><span style="font-size:12px;color:#64748b;">Punti per ogni € speso, qui sopra.</span></span></label>
+          <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;margin:6px 0 8px;">Cosa chiedere al cliente nuovo</div>
+          <div style="font-size:12px;color:#64748b;margin-bottom:8px;">Telefono e nome sempre.</div>
+          <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:14px;margin-bottom:10px;"><input type="checkbox" id="cfg-chiedi-cognome" style="accent-color:#0E5A7A;width:18px;height:18px;margin-top:1px;" ${cfg.chiedi_cognome !== false ? "checked" : ""}><span><b>Cognome</b></span></label>
+          <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:14px;margin-bottom:10px;"><input type="checkbox" id="cfg-chiedi-email" style="accent-color:#0E5A7A;width:18px;height:18px;margin-top:1px;" ${cfg.chiedi_email !== false ? "checked" : ""}><span><b>Email</b></span></label>
+          <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:14px;margin-bottom:10px;"><input type="checkbox" id="cfg-chiedi-nascita" style="accent-color:#0E5A7A;width:18px;height:18px;margin-top:1px;" ${cfg.chiedi_nascita !== false ? "checked" : ""}><span><b>Data di nascita</b><br><span style="font-size:12px;color:#64748b;">Serve per i punti e gli auguri di compleanno.</span></span></label>
+          <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;margin:6px 0 8px;">Quando</div>
+          <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:14px;margin-bottom:10px;"><input type="checkbox" id="cfg-dopo-conto" style="accent-color:#0E5A7A;width:18px;height:18px;margin-top:1px;" ${cfg.dopo_conto !== false ? "checked" : ""}><span><b>Se non è stata fatta nel conto, proponila dopo la chiusura</b><br><span style="font-size:12px;color:#64748b;">Dopo la chiusura lo scontrino è già uscito: solo punti, niente sconto. Nel conto c'è sempre il pulsante 🎁 Tessera fidelity.</span></span></label>
+          <label class="fi-label" style="margin-top:6px;">Frase da dire al cliente</label>
+          <input id="cfg-frase-cassa" class="fi-input" maxlength="200" value="${String(cfg.frase_cassa || '').replace(/"/g, '&quot;')}" placeholder="Vuole la nostra tessera? Oggi ha subito il {sconto} di sconto e accumula punti.">
+          <div style="font-size:12px;color:#64748b;margin-top:4px;">Vuota = frase predefinita. {sconto} diventa la percentuale, es. 10%.</div>
         </div>
       </div>
 
@@ -435,7 +457,12 @@ export async function render(container) {
     `;
 
     qs("#btn-salva-cfg").onclick = salvaCfg;
+    const dett = () => { qs("#cfg-cassa-dettagli").style.opacity = qs("#cfg-in-cassa").checked ? "1" : ".4"; };
+    qs("#cfg-in-cassa").onchange = dett; dett();
   }
+
+  // un campo vuoto prende il predefinito, uno 0 resta 0
+  function numOr(v, def) { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? def : n; }
 
   async function salvaCfg() {
     const btn = qs("#btn-salva-cfg");
@@ -444,10 +471,19 @@ export async function render(container) {
 
     const nuovoCfg = {
       azienda_id,
-      punti_per_euro:        parseFloat(qs("#cfg-ppe").value) || 1,
-      sconto_benvenuto_perc: parseFloat(qs("#cfg-sconto").value) || 10,
-      bonus_benvenuto_punti: parseInt(qs("#cfg-bonus-iscr").value) || 50,
-      bonus_compleanno_punti:parseInt(qs("#cfg-bonus-compl").value) || 100,
+      punti_per_euro:        numOr(qs("#cfg-ppe").value, 1),
+      sconto_benvenuto_perc: numOr(qs("#cfg-sconto").value, 10),
+      bonus_benvenuto_punti: Math.round(numOr(qs("#cfg-bonus-iscr").value, 50)),
+      bonus_compleanno_punti:Math.round(numOr(qs("#cfg-bonus-compl").value, 100)),
+      in_cassa:              qs("#cfg-in-cassa").checked,
+      usa_sconto:            qs("#cfg-usa-sconto").checked,
+      usa_bonus:             qs("#cfg-usa-bonus").checked,
+      usa_punti:             qs("#cfg-usa-punti").checked,
+      chiedi_cognome:        qs("#cfg-chiedi-cognome").checked,
+      chiedi_email:          qs("#cfg-chiedi-email").checked,
+      chiedi_nascita:        qs("#cfg-chiedi-nascita").checked,
+      dopo_conto:            qs("#cfg-dopo-conto").checked,
+      frase_cassa:           qs("#cfg-frase-cassa").value.trim() || null,
       soglia_argento:        parseInt(qs("#cfg-soglia-arg").value) || 500,
       soglia_oro:            parseInt(qs("#cfg-soglia-oro").value) || 1500,
       moltiplicatore_argento:parseFloat(qs("#cfg-mol-arg").value) || 1.5,

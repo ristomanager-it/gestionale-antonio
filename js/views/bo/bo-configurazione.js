@@ -2178,6 +2178,32 @@ export async function render(container) {
     renderListaTavoliConf();
     bindSala();
     bindPiantina();
+    renderFraseApertura(box);
+  }
+
+  // Frase che Comande suggerisce a chi apre il tavolo (per sede). Vuota = predefinita.
+  async function renderFraseApertura(box) {
+    const DEF = 'Benvenuti! Come posso intestare il tavolo?';
+    const { data } = currentSedeId
+      ? await supa().from('sedi').select('frase_apertura_tavolo').eq('id', currentSedeId).maybeSingle() : { data: null };
+    const card = document.createElement('div');
+    card.style.cssText = 'background:white;border:1px solid #e5e7eb;border-radius:14px;padding:16px;margin-bottom:24px;';
+    card.innerHTML = '<div style="font-size:17px;font-weight:700;color:#0f172a;">💬 Frase all\'apertura del tavolo</div>'
+      + '<div style="font-size:13px;color:#64748b;margin:2px 0 10px;">In Comande, quando si apre un tavolo, compare questa frase da dire al cliente prima di chiedere nome e cognome.</div>'
+      + '<input id="frase-apertura" class="input" maxlength="160" placeholder="' + esc(DEF) + '" value="' + esc(data?.frase_apertura_tavolo || '') + '" style="width:100%;box-sizing:border-box;margin-bottom:8px;">'
+      + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">'
+      + '<button id="frase-apertura-salva" style="background:#0E5A7A;color:white;border:none;border-radius:10px;padding:8px 16px;cursor:pointer;font-size:13px;font-weight:600;">💾 Salva</button>'
+      + '<button id="frase-apertura-def" style="background:#f1f5f9;color:#334155;border:none;border-radius:10px;padding:8px 12px;cursor:pointer;font-size:12px;">Usa quella predefinita</button>'
+      + '<span id="frase-apertura-esito" style="font-size:12px;"></span></div>';
+    box.insertBefore(card, box.firstChild);
+    const inp = card.querySelector('#frase-apertura'), esito = card.querySelector('#frase-apertura-esito');
+    async function salva(v) {
+      if (!currentSedeId) { esito.textContent = '❌ Scegli la sede'; return; }
+      const { error } = await supa().from('sedi').update({ frase_apertura_tavolo: v || null }).eq('id', currentSedeId);
+      esito.innerHTML = error ? '<span style="color:#dc2626;">❌ ' + esc(error.message) + '</span>' : '<span style="color:#16a34a;">✅ Salvata</span>';
+    }
+    card.querySelector('#frase-apertura-salva').onclick = () => salva(inp.value.trim());
+    card.querySelector('#frase-apertura-def').onclick = () => { inp.value = ''; salva(''); };
   }
 
   function renderListaSale() {

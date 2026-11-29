@@ -318,12 +318,20 @@ export async function render(container) {
         <!-- Frase guida nominativo -->
         <div style="background:#f0f9ff;border-radius:12px;padding:12px 14px;margin-bottom:14px;border-left:3px solid #0E5A7A;">
           <div style="font-size:11px;font-weight:600;color:#0E5A7A;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">💬 Suggerisci al cliente</div>
-          <div style="font-size:13px;color:#0f172a;font-style:italic;">"Benvenuti! Come posso intestare il tavolo?"</div>
+          <div id="apertura-frase" style="font-size:13px;color:#0f172a;font-style:italic;">"Benvenuti! Come posso intestare il tavolo?"</div>
           <div style="font-size:11px;color:#64748b;margin-top:4px;">Se preferisce non dirlo, va bene — procedi lo stesso.</div>
         </div>
 
-        <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Nome <span style="font-weight:400;color:#94a3b8;">— opzionale</span></label>
-        <input id="apertura-nominativo" class="input" placeholder="es. Rossi, Famiglia Bianchi..." style="width:100%;box-sizing:border-box;margin-bottom:10px;font-size:14px;padding:10px 12px;">
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <div style="flex:1;min-width:0;">
+            <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Nome <span style="font-weight:400;color:#94a3b8;">— opzionale</span></label>
+            <input id="apertura-nominativo" class="input" placeholder="es. Mario" autocapitalize="words" style="width:100%;box-sizing:border-box;font-size:14px;padding:10px 12px;">
+          </div>
+          <div style="flex:1;min-width:0;">
+            <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Cognome <span style="font-weight:400;color:#94a3b8;">— opzionale</span></label>
+            <input id="apertura-cognome" class="input" placeholder="es. Rossi" autocapitalize="words" style="width:100%;box-sizing:border-box;font-size:14px;padding:10px 12px;">
+          </div>
+        </div>
 
         <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Telefono <span style="font-weight:400;color:#94a3b8;">— opzionale</span></label>
         <input id="apertura-telefono" class="input" placeholder="es. 333 123 4567" style="width:100%;box-sizing:border-box;margin-bottom:24px;font-size:14px;padding:10px 12px;" type="tel">
@@ -379,16 +387,20 @@ export async function render(container) {
       </div>
     </div>
 
-    <!-- ── MODAL: Fidelity post-conto ── -->
+    <!-- ── MODAL: Tessera fidelity (nel conto o dopo la chiusura) ── -->
     <div id="modal-fidelity" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9300;align-items:center;justify-content:center;">
       <div style="background:#fff;border-radius:20px;padding:24px;width:min(440px,95vw);max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2);">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
           <div style="font-size:17px;font-weight:800;">🎁 Tessera Fidelity</div>
           <button id="fi-popup-chiudi" style="background:#f1f5f9;border:none;border-radius:10px;width:36px;height:36px;cursor:pointer;font-size:18px;">✕</button>
         </div>
+        <div style="background:#f0f9ff;border-radius:12px;padding:10px 12px;margin-bottom:12px;border-left:3px solid #0E5A7A;">
+          <div style="font-size:11px;font-weight:600;color:#0E5A7A;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">💬 Suggerisci al cliente</div>
+          <div id="fi-frase" style="font-size:13px;color:#0f172a;font-style:italic;"></div>
+        </div>
         <div style="background:linear-gradient(135deg,#059669,#10b981);border-radius:14px;padding:16px;margin-bottom:16px;color:#fff;text-align:center;">
-          <div style="font-size:24px;font-weight:800;" id="fi-popup-sconto">-10% SUBITO</div>
-          <div style="font-size:13px;opacity:.9;margin-top:4px;">sul conto di oggi</div>
+          <div style="font-size:22px;font-weight:800;" id="fi-popup-sconto"></div>
+          <div style="font-size:13px;opacity:.9;margin-top:4px;" id="fi-popup-sotto"></div>
         </div>
         <div style="margin-bottom:12px;">
           <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:6px;">Telefono cliente</div>
@@ -400,12 +412,15 @@ export async function render(container) {
         </div>
         <div id="fi-popup-form-nuovo" style="display:none;margin-bottom:12px;">
           <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:6px;">Nuovo cliente</div>
-          <input id="fi-popup-nome" style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none;margin-bottom:8px;" placeholder="Nome *">
-          <input id="fi-popup-cognome" style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none;" placeholder="Cognome">
+          <input id="fi-popup-nome" style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none;margin-bottom:8px;" placeholder="Nome *" autocapitalize="words">
+          <input id="fi-popup-cognome" style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none;margin-bottom:8px;" placeholder="Cognome" autocapitalize="words">
+          <input id="fi-popup-email" type="email" inputmode="email" style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none;margin-bottom:8px;" placeholder="Email">
+          <div id="fi-nascita-box"><div style="font-size:12px;color:#64748b;margin-bottom:4px;">Data di nascita (per gli auguri)</div>
+            <input id="fi-popup-nascita" type="date" style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none;"></div>
         </div>
         <div id="fi-popup-calcolo" style="font-size:13px;color:#374151;background:#f8fafc;border-radius:10px;padding:10px;margin-bottom:12px;display:none;"></div>
         <div style="display:flex;gap:8px;">
-          <button id="fi-popup-emetti" style="flex:1;background:#0E5A7A;color:#fff;border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:800;cursor:pointer;">✅ Emetti e applica sconto</button>
+          <button id="fi-popup-emetti" style="flex:1;background:#0E5A7A;color:#fff;border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:800;cursor:pointer;">✅ Emetti tessera</button>
           <button id="fi-popup-salta" style="background:#f1f5f9;color:#374151;border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;">Salta</button>
         </div>
         <div id="fi-popup-msg" style="margin-top:10px;font-size:13px;text-align:center;"></div>
@@ -465,6 +480,7 @@ export async function render(container) {
             </div>
             <button id="btn-scansiona-promo" style="width:100%;padding:11px;border:2px dashed #cbd5e1;border-radius:12px;background:white;color:#475569;font-size:13px;font-weight:600;cursor:pointer;">📷 Scansiona promo del cliente</button>
             <div id="promo-stato" style="font-size:12px;color:#64748b;margin-top:6px;min-height:16px;text-align:center;"></div>
+            <button id="btn-fidelity-conto" style="display:none;width:100%;padding:11px;border:2px dashed #a7f3d0;border-radius:12px;background:#f0fdf4;color:#065f46;font-size:13px;font-weight:600;cursor:pointer;margin-top:4px;">🎁 Tessera fidelity</button>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
             <div style="font-size:15px;color:#64748b;">Totale</div>
@@ -927,7 +943,7 @@ export async function render(container) {
           <strong style="font-size:14px;">${esc(t.nome)}</strong>
           <div style="font-size:11px;color:#64748b;">${t.coperti_max || ''} coperti</div>
           ${isOccupato ? `<div style="font-size:11px;color:#dc2626;font-weight:700;">€${Number(comanda.totale||0).toFixed(2)}</div>` : ''}
-          ${isOccupato && comanda.cliente_nome ? `<div style="font-size:10px;color:#374151;">${esc(comanda.cliente_nome)}</div>` : ''}
+          ${isOccupato && (comanda.cliente_nome || comanda.cliente_cognome) ? `<div style="font-size:10px;color:#374151;">${esc([comanda.cliente_nome, comanda.cliente_cognome].filter(Boolean).join(' '))}</div>` : ''}
           ${haPrenotazione ? `<div style="font-size:11px;color:#92400e;">${esc(prenotazione.cliente_nome||'')}</div>` : ''}
         </button>
       `;
@@ -962,7 +978,7 @@ export async function render(container) {
           return `<div style="background:white;border-radius:10px;padding:10px;display:flex;gap:10px;align-items:flex-start;">
             <div style="font-size:24px;">${ICONE_ANTICIPATI[c.origine] || '📥'}</div>
             <div style="flex:1;min-width:0;">
-              <div style="font-weight:800;font-size:14px;">${esc(c.cliente_nome || 'Cliente')}${c.coperti ? ` · ${c.coperti} pers.` : ''}</div>
+              <div style="font-weight:800;font-size:14px;">${esc([c.cliente_nome, c.cliente_cognome].filter(Boolean).join(' ') || 'Cliente')}${c.coperti ? ` · ${c.coperti} pers.` : ''}</div>
               <div style="font-size:12px;color:#475569;">${esc(c.note || '')}</div>
               <div style="font-size:12.5px;margin-top:4px;">${r.map(x => `${x.quantita}× ${esc(x.nome_snapshot)}${x.note ? ` <b style="color:#b45309;">(${esc(x.note)})</b>` : ''}`).join(' · ')}</div>
             </div>
@@ -1061,6 +1077,8 @@ export async function render(container) {
       container.querySelector('#apertura-tavolo-nome').textContent =
         `${tavolo?.nome || 'Tavolo'}${prenotazione ? ` — Prenotazione: ${prenotazione.cliente_nome}` : ''}`;
       container.querySelector('#apertura-nominativo').value = prenotazione?.cliente_nome || '';
+      container.querySelector('#apertura-cognome').value = prenotazione?.cognome || '';
+      fraseAperturaTavolo().then((f) => { const el = container.querySelector('#apertura-frase'); if (el) el.textContent = '"' + f + '"'; });
       container.querySelector('#apertura-telefono').value = prenotazione?.telefono || '';
 
       // Reset selezione coperti
@@ -1092,6 +1110,21 @@ export async function render(container) {
     };
   });
 
+  // Frase da suggerire a chi apre il tavolo: si sceglie per sede in Configurazione > Sala
+  const FRASE_APERTURA_DEFAULT = 'Benvenuti! Come posso intestare il tavolo?';
+  let _fraseApertura = null;
+  async function fraseAperturaTavolo() {
+    if (_fraseApertura !== null) return _fraseApertura || FRASE_APERTURA_DEFAULT;
+    _fraseApertura = '';
+    if (sedeId) {
+      try {
+        const { data } = await supa().from('sedi').select('frase_apertura_tavolo').eq('id', sedeId).maybeSingle();
+        _fraseApertura = (data?.frase_apertura_tavolo || '').trim();
+      } catch (e) { /* predefinita */ }
+    }
+    return _fraseApertura || FRASE_APERTURA_DEFAULT;
+  }
+
   container.querySelector('#btn-apertura-annulla').onclick = () => {
     container.querySelector('#modal-apertura').style.display = 'none';
     _tavoloInApertura = null;
@@ -1101,9 +1134,10 @@ export async function render(container) {
     if (!_tavoloInApertura) return;
     const nominativo = container.querySelector('#apertura-nominativo').value.trim();
     const telefono = container.querySelector('#apertura-telefono').value.trim();
+    const cognome = container.querySelector('#apertura-cognome').value.trim();
     container.querySelector('#modal-apertura').style.display = 'none';
     const copertoGratis = !!container.querySelector('#apertura-coperto-gratis')?.checked;
-    await apriComanda(_tavoloInApertura, { coperti: _copertSelezionati, nominativo, telefono, copertoGratis });
+    await apriComanda(_tavoloInApertura, { coperti: _copertSelezionati, nominativo, cognome, telefono, copertoGratis });
     _tavoloInApertura = null;
   };
 
@@ -1159,8 +1193,10 @@ export async function render(container) {
       //  solo se non è dichiarata NOT NULL — altrimenti va in errore)
       if (opzioni.nominativo || prenotazione?.cliente_nome)
         nuovaComanda.cliente_nome = opzioni.nominativo || prenotazione?.cliente_nome;
-      if (opzioni.telefono)
-        nuovaComanda.note = `Tel: ${opzioni.telefono}`;
+      if (opzioni.cognome || prenotazione?.cognome)
+        nuovaComanda.cliente_cognome = opzioni.cognome || prenotazione?.cognome;
+      if (opzioni.telefono || prenotazione?.telefono)
+        nuovaComanda.cliente_telefono = opzioni.telefono || prenotazione?.telefono;
       if (cameriereAttivo?.nome)
         nuovaComanda.cameriere_apertura = cameriereAttivo.nome;
 
@@ -2567,7 +2603,7 @@ export async function render(container) {
         .eq('id', comandaAttiva.prenotazione_id).maybeSingle();
       p = data || null;
     }
-    const nome = perStampa(p?.cognome || p?.cliente_nome || comandaAttiva?.cliente_nome) || null;
+    const nome = perStampa(p?.cognome || p?.cliente_nome || comandaAttiva?.cliente_cognome || comandaAttiva?.cliente_nome) || null;
     const voci = [];
     if (p?.occasione) voci.push('Occasione: ' + p.occasione);
     [p?.richieste_speciali, p?.note, comandaAttiva?.note].forEach(testo => {
@@ -2833,7 +2869,7 @@ export async function render(container) {
 
     const tavolo = tavoli.find(t => String(t.id) === String(comandaAttiva.tavolo_id));
     container.querySelector('#conto-tavolo-info').textContent =
-      [tavolo?.nome, comandaAttiva.cliente_nome, comandaAttiva.coperti ? `${comandaAttiva.coperti} coperti` : null]
+      [tavolo?.nome, [comandaAttiva.cliente_nome, comandaAttiva.cliente_cognome].filter(Boolean).join(' ') || null, comandaAttiva.coperti ? `${comandaAttiva.coperti} coperti` : null]
         .filter(Boolean).join(' · ');
 
     renderContoRighe();
@@ -2847,6 +2883,15 @@ export async function render(container) {
     if (btnScan) btnScan.onclick = () => richiediScannerPromo();
     const btnRim = container.querySelector('#btn-promo-rimuovi');
     if (btnRim) btnRim.onclick = () => rimuoviPromo();
+    _fiConto = null;
+    const btnFi = container.querySelector('#btn-fidelity-conto');
+    if (btnFi) {
+      btnFi.style.display = 'none';
+      btnFi.textContent = '🎁 Tessera fidelity';
+      btnFi.onclick = () => apriFidelity('conto', totaleContoLordo(), {
+        telefono: comandaAttiva?.cliente_telefono || '', nome: comandaAttiva?.cliente_nome || '', cognome: comandaAttiva?.cliente_cognome || '' });
+      caricaFiCfg().then((c) => { if (c.in_cassa) btnFi.style.display = 'block'; });
+    }
     container.querySelector('#modal-conto').style.display = 'flex';
   }
 
@@ -3529,6 +3574,7 @@ export async function render(container) {
       });
     }
 
+    const _fiPre = { telefono: comandaAttiva.cliente_telefono || '', nome: comandaAttiva.cliente_nome || '', cognome: comandaAttiva.cliente_cognome || '' };
     const comandaChiusaId = comandaAttiva.id;
     chiudiModalConto();
 
@@ -3542,8 +3588,17 @@ export async function render(container) {
     renderMapTavoli();
     mostraToast(`✅ Conto chiuso — €${totaleFinale.toFixed(2)} (${metodoPagamento})`, 'success');
 
-    // Popup fidelity
-    setTimeout(() => apriFidelityPopup(totaleFinale), 400);
+    // Tessera fidelity: se fatta nel conto si danno i punti; se no si propone ora (solo punti, lo scontrino e' uscito)
+    const fiFatta = _fiConto; _fiConto = null;
+    if (fiFatta) {
+      fiRegistra(fiFatta.cliente, totaleFinale)
+        .then((r) => mostraToast('🎁 ' + fiFatta.nome + ': +' + (r.bonus + r.punti) + ' punti (totale ' + r.totale + ')', 'success'))
+        .catch((e) => mostraToast('⚠️ Punti fidelity non registrati: ' + e.message, 'error'));
+    } else {
+      caricaFiCfg().then((c) => {
+        if (c.in_cassa && c.dopo_conto && (c.usa_punti || c.usa_bonus)) setTimeout(() => apriFidelity('dopo', totaleFinale, _fiPre), 400);
+      });
+    }
   }
 
   // ── Uno scontrino per persona ──
@@ -3612,171 +3667,189 @@ export async function render(container) {
   }
 
   // ══════════════════════════════════════════
-  // FIDELITY POPUP POST-CONTO
+  // TESSERA FIDELITY IN CASSA
+  // Si regola in Fidelity › Configurazione › In cassa: accesa/spenta e cosa offre
+  // (sconto di benvenuto, punti di iscrizione, punti sul conto), quali dati chiedere e la frase.
+  // - nel conto (🎁 Tessera fidelity): lo sconto di benvenuto entra davvero nello scontrino
+  // - dopo la chiusura, se non fatta nel conto: solo punti (lo scontrino e' gia' uscito)
   // ══════════════════════════════════════════
-  let _fiClienteSelezionato = null;
-  let _fiPromoAttiva = false;
-  let _fiTotaleChiuso = 0;
+  const FI_DEFAULT = { punti_per_euro: 1, sconto_benvenuto_perc: 10, bonus_benvenuto_punti: 50, soglia_argento: 500, soglia_oro: 1500,
+    in_cassa: true, usa_sconto: true, usa_bonus: true, usa_punti: true, chiedi_cognome: true, chiedi_email: false, chiedi_nascita: false,
+    dopo_conto: true, frase_cassa: null };
   let _fiCfg = null;
+  let _fiMode = 'dopo';           // 'conto' | 'dopo'
+  let _fiCliente = null;          // cliente trovato per telefono
+  let _fiTesseraEsiste = false;   // ha gia' la tessera di questo locale
+  let _fiTotale = 0;              // conto lordo (nel conto) o pagato (dopo)
+  let _fiConto = null;            // tessera scelta nel conto: { cliente, nome } → punti dopo la chiusura
+  const fq = (s) => container.querySelector(s);
 
-  async function apriFidelityPopup(totale) {
-    _fiClienteSelezionato = null;
-    _fiTotaleChiuso = totale;
+  async function caricaFiCfg() {
+    try {
+      const { data } = await supa().from('fidelity_config').select('*').eq('azienda_id', aziendaId).maybeSingle();
+      _fiCfg = Object.assign({}, FI_DEFAULT, data || {});
+    } catch (e) { _fiCfg = Object.assign({}, FI_DEFAULT); }
+    return _fiCfg;
+  }
+  const fiPerc = () => Number(_fiCfg?.sconto_benvenuto_perc) || 0;
+  // lo sconto di benvenuto vale solo nel conto, se acceso, senza un'altra promo, per chi non ha gia' la tessera
+  const fiScontoPossibile = () => _fiMode === 'conto' && _fiCfg.usa_sconto && fiPerc() > 0 && !(_promoApplicata && !_promoApplicata.fidelity);
 
-    // Carica config fidelity
-    const { data: cfg } = await supa().from('fidelity_config')
-      .select('*').eq('azienda_id', aziendaId).maybeSingle();
-    _fiCfg = cfg || { punti_per_euro:1, sconto_benvenuto_perc:10, bonus_benvenuto_punti:50, soglia_argento:500, soglia_oro:1500, moltiplicatore_argento:1.5, moltiplicatore_oro:2 };
-
-    // Se c'è una promo attiva sul conto, NON si dà anche lo sconto benvenuto
-    // (promo esclude altri sconti). I punti però si assegnano comunque,
-    // calcolati sull'importo pagato (_fiTotaleChiuso già scontato).
-    _fiPromoAttiva = !!_promoApplicata;
-    const scontoBox = container.querySelector('#fi-popup-sconto');
-    if (scontoBox) {
-      if (_fiPromoAttiva) {
-        scontoBox.textContent = '🎉 Promo attiva · accumuli punti';
-        scontoBox.style.fontSize = '18px';
-      } else {
-        scontoBox.textContent = `-${_fiCfg.sconto_benvenuto_perc||10}% SUBITO`;
-        scontoBox.style.fontSize = '24px';
-      }
-    }
-
-    const modal = container.querySelector('#modal-fidelity');
-    container.querySelector('#fi-popup-tel').value = '';
-    container.querySelector('#fi-popup-nome').value = '';
-    container.querySelector('#fi-popup-cognome').value = '';
-    container.querySelector('#fi-popup-trovato').style.display = 'none';
-    container.querySelector('#fi-popup-form-nuovo').style.display = 'none';
-    container.querySelector('#fi-popup-calcolo').style.display = 'none';
-    container.querySelector('#fi-popup-msg').textContent = '';
-    container.querySelector('#fi-popup-sconto').textContent = _promoApplicata
-      ? '🎉 Promo attiva · accumuli punti'
-      : `-${_fiCfg.sconto_benvenuto_perc||10}% SUBITO`;
-    modal.style.display = 'flex';
+  async function apriFidelity(mode, totale, pre) {
+    await caricaFiCfg();
+    _fiMode = mode; _fiTotale = totale; _fiCliente = null; _fiTesseraEsiste = false;
+    pre = pre || {};
+    const c = _fiCfg;
+    const sconto = fiScontoPossibile();
+    fq('#fi-popup-sconto').textContent = sconto ? '-' + fiPerc() + '% SUBITO'
+      : (c.usa_bonus && Number(c.bonus_benvenuto_punti) > 0) ? '+' + c.bonus_benvenuto_punti + ' punti di benvenuto'
+      : c.usa_punti ? 'Accumuli punti a ogni visita' : 'Tessera del locale';
+    fq('#fi-popup-sotto').textContent = sconto ? 'sul conto di oggi, per chi fa la tessera' : (c.usa_punti ? c.punti_per_euro + ' punti per ogni €' : '');
+    const fraseDef = sconto ? 'Vuole la nostra tessera? Oggi ha subito il ' + fiPerc() + '% di sconto e accumula punti.'
+      : 'Vuole la nostra tessera? Accumula punti a ogni visita.';
+    fq('#fi-frase').textContent = '"' + String(c.frase_cassa || fraseDef).replace(/\{sconto\}/g, fiPerc() + '%') + '"';
+    fq('#fi-popup-tel').value = pre.telefono || '';
+    fq('#fi-popup-nome').value = pre.nome || '';
+    fq('#fi-popup-cognome').value = pre.cognome || '';
+    fq('#fi-popup-email').value = pre.email || '';
+    fq('#fi-popup-nascita').value = '';
+    fq('#fi-popup-cognome').style.display = c.chiedi_cognome ? 'block' : 'none';
+    fq('#fi-popup-email').style.display = c.chiedi_email ? 'block' : 'none';
+    fq('#fi-nascita-box').style.display = c.chiedi_nascita ? 'block' : 'none';
+    fq('#fi-popup-trovato').style.display = 'none';
+    fq('#fi-popup-form-nuovo').style.display = 'none';
+    fq('#fi-popup-calcolo').style.display = 'none';
+    fq('#fi-popup-msg').textContent = '';
+    const btn = fq('#fi-popup-emetti');
+    btn.disabled = false;
+    btn.textContent = mode === 'conto' ? '✅ Applica al conto' : '✅ Emetti tessera';
+    fq('#modal-fidelity').style.display = 'flex';
+    if (pre.telefono) fiFindCliente();
   }
 
-  container.querySelector('#fi-popup-chiudi').onclick = () => {
-    container.querySelector('#modal-fidelity').style.display = 'none';
-  };
-  container.querySelector('#fi-popup-salta').onclick = () => {
-    container.querySelector('#modal-fidelity').style.display = 'none';
-  };
-  container.querySelector('#fi-popup-cerca').onclick = fiFindCliente;
-  container.querySelector('#fi-popup-tel').addEventListener('keydown', e => { if(e.key==='Enter') fiFindCliente(); });
-  container.querySelector('#fi-popup-tel').oninput = fiAggiornaCalcolo;
-  container.querySelector('#fi-popup-emetti').onclick = fiEmettiTessera;
+  fq('#fi-popup-chiudi').onclick = () => { fq('#modal-fidelity').style.display = 'none'; };
+  fq('#fi-popup-salta').onclick = () => { fq('#modal-fidelity').style.display = 'none'; };
+  fq('#fi-popup-cerca').onclick = fiFindCliente;
+  fq('#fi-popup-tel').addEventListener('keydown', e => { if (e.key === 'Enter') fiFindCliente(); });
+  fq('#fi-popup-emetti').onclick = fiConferma;
 
   async function fiFindCliente() {
-    const tel = container.querySelector('#fi-popup-tel').value.trim();
+    const tel = fq('#fi-popup-tel').value.trim();
     if (!tel) return;
     const { data } = await supa().from('fidelity_clienti').select('*').eq('telefono', tel).maybeSingle();
-    const trovato = container.querySelector('#fi-popup-trovato');
-    const formNuovo = container.querySelector('#fi-popup-form-nuovo');
+    _fiCliente = data || null;
+    _fiTesseraEsiste = false;
     if (data) {
-      _fiClienteSelezionato = data;
-      trovato.style.display = 'block';
-      trovato.innerHTML = `✅ <strong>${data.nome||''} ${data.cognome||''}</strong> — ${data.punti_totali||0} punti`;
-      formNuovo.style.display = 'none';
+      const { data: t } = await supa().from('fidelity_tessere').select('id').eq('cliente_id', data.id).eq('azienda_id', aziendaId).maybeSingle();
+      _fiTesseraEsiste = !!t;
+      fq('#fi-popup-trovato').style.display = 'block';
+      fq('#fi-popup-trovato').innerHTML = '✅ <strong>' + esc([data.nome, data.cognome].filter(Boolean).join(' ')) + '</strong> — ' + (data.punti_totali || 0) + ' punti'
+        + (_fiTesseraEsiste ? ' · ha già la tessera di questo locale' : ' · nuovo per questo locale');
+      fq('#fi-popup-form-nuovo').style.display = 'none';
     } else {
-      _fiClienteSelezionato = null;
-      trovato.style.display = 'none';
-      formNuovo.style.display = 'block';
+      fq('#fi-popup-trovato').style.display = 'none';
+      fq('#fi-popup-form-nuovo').style.display = 'block';
     }
     fiAggiornaCalcolo();
   }
 
-  function fiAggiornaCalcolo() {
-    const sconto = _fiTotaleChiuso * (_fiCfg?.sconto_benvenuto_perc||10) / 100;
-    const totScontato = _fiTotaleChiuso - sconto;
-    const puntiBase = Math.round((_fiCfg?.punti_per_euro||1) * totScontato);
-    const calcolo = container.querySelector('#fi-popup-calcolo');
-    calcolo.style.display = 'block';
-    calcolo.innerHTML = `
-      💸 Sconto: <strong>€${sconto.toFixed(2)}</strong> →
-      Totale: <strong>€${totScontato.toFixed(2)}</strong><br>
-      ⭐ Punti guadagnati: <strong>${puntiBase}pt</strong>
-    `;
+  function fiCalcolo() {
+    const c = _fiCfg;
+    const sconto = (fiScontoPossibile() && !_fiTesseraEsiste) ? Math.round(_fiTotale * fiPerc()) / 100 : 0;
+    const pagato = Math.max(0, _fiTotale - sconto - (_fiMode === 'conto' && _promoApplicata && !_promoApplicata.fidelity ? Number(_promoApplicata.sconto || 0) : 0));
+    const bonus = (c.usa_bonus && !_fiTesseraEsiste) ? (Number(c.bonus_benvenuto_punti) || 0) : 0;
+    const punti = c.usa_punti ? Math.round((Number(c.punti_per_euro) || 0) * pagato) : 0;
+    return { sconto, pagato, bonus, punti };
   }
 
-  async function fiEmettiTessera() {
-    const btn = container.querySelector('#fi-popup-emetti');
-    const msg = container.querySelector('#fi-popup-msg');
-    btn.disabled = true; btn.textContent = 'Emissione...';
+  function fiAggiornaCalcolo() {
+    const k = fiCalcolo();
+    const righe = [];
+    if (k.sconto) righe.push('💸 Sconto di benvenuto: <strong>€' + k.sconto.toFixed(2) + '</strong> → totale <strong>€' + k.pagato.toFixed(2) + '</strong>');
+    if (k.bonus) righe.push('🎁 Punti di benvenuto: <strong>+' + k.bonus + '</strong>');
+    if (k.punti) righe.push('⭐ Punti sul conto: <strong>+' + k.punti + '</strong>');
+    const el = fq('#fi-popup-calcolo');
+    el.style.display = righe.length ? 'block' : 'none';
+    el.innerHTML = righe.join('<br>');
+  }
 
-    try {
-      let cliente = _fiClienteSelezionato;
-      const tel = container.querySelector('#fi-popup-tel').value.trim();
-
-      if (!cliente) {
-        const nome = container.querySelector('#fi-popup-nome').value.trim();
-        if (!nome || !tel) throw new Error('Nome e telefono obbligatori');
-        const { data, error } = await supa().from('fidelity_clienti').insert({
-          nome, cognome: container.querySelector('#fi-popup-cognome').value.trim()||null,
-          telefono: tel,
-          punti_totali: _fiCfg.bonus_benvenuto_punti||50
-        }).select().single();
-        if (error) throw new Error(error.message);
-        cliente = data;
-      }
-
-      // Crea/aggiorna tessera
-      const { data: tesseraEsistente } = await supa().from('fidelity_tessere')
-        .select('*').eq('cliente_id', cliente.id).eq('azienda_id', aziendaId).maybeSingle();
-
-      // Se c'è una promo attiva, NON si applica anche lo sconto benvenuto.
-      // I punti però si accumulano, sull'importo effettivamente pagato.
-      const sconto = _fiPromoAttiva ? 0 : (_fiTotaleChiuso * (_fiCfg.sconto_benvenuto_perc||10) / 100);
-      const totScontato = Math.round((_fiTotaleChiuso - sconto) * 100) / 100;
-      const puntiBonus = !tesseraEsistente ? (_fiCfg.bonus_benvenuto_punti||50) : 0;
-      const puntiAcquisto = Math.round((_fiCfg.punti_per_euro||1) * totScontato);
-      const nuoviPunti = (tesseraEsistente?.punti_locali||0) + puntiBonus + puntiAcquisto;
-      const nuovoLivello = nuoviPunti>=(_fiCfg.soglia_oro||1500)?'oro':nuoviPunti>=(_fiCfg.soglia_argento||500)?'argento':'bronzo';
-
-      if (!tesseraEsistente) {
-        await supa().from('fidelity_tessere').insert({
-          cliente_id: cliente.id, azienda_id,
-          punti_locali: nuoviPunti, livello: nuovoLivello
-        });
-        await supa().from('fidelity_movimenti').insert({
-          cliente_id: cliente.id, azienda_id,
-          tipo: 'benvenuto', punti: puntiBonus,
-          descrizione: 'Bonus iscrizione fidelity'
-        });
-      } else {
-        await supa().from('fidelity_tessere').update({
-          punti_locali: nuoviPunti, livello: nuovoLivello
-        }).eq('id', tesseraEsistente.id);
-      }
-
-      await supa().from('fidelity_movimenti').insert({
-        cliente_id: cliente.id, azienda_id,
-        tipo: 'acquisto', punti: puntiAcquisto,
-        importo_speso: totScontato,
-        descrizione: _fiPromoAttiva
-          ? `Acquisto €${totScontato.toFixed(2)} (promo ${_promoApplicata?.codice||''})`
-          : `Acquisto €${totScontato.toFixed(2)} (sconto ${_fiCfg.sconto_benvenuto_perc||10}%)`
-      });
-
-      await supa().from('fidelity_clienti').update({
-        punti_totali: (cliente.punti_totali||0) + puntiBonus + puntiAcquisto
-      }).eq('id', cliente.id);
-
-      msg.innerHTML = `<div style="background:#f0fdf4;border-radius:10px;padding:12px;text-align:left;">
-        <div style="font-weight:800;color:#16a34a;margin-bottom:6px;">✅ Tessera emessa!</div>
-        <div>💸 Sconto applicato: <strong>€${sconto.toFixed(2)}</strong></div>
-        <div>⭐ Punti: <strong>+${puntiBonus+puntiAcquisto}pt</strong> (totale ${nuoviPunti}pt)</div>
-        <div>🏅 Livello: <strong>${nuovoLivello.charAt(0).toUpperCase()+nuovoLivello.slice(1)}</strong></div>
-      </div>`;
-
-      btn.disabled = false; btn.textContent = '✅ Emetti e applica sconto';
-      setTimeout(() => container.querySelector('#modal-fidelity').style.display = 'none', 3000);
-
-    } catch(err) {
-      msg.innerHTML = `<span style="color:#dc2626;">${err.message}</span>`;
-      btn.disabled = false; btn.textContent = '✅ Emetti e applica sconto';
+  async function fiClienteDaForm() {
+    const tel = fq('#fi-popup-tel').value.trim();
+    if (!tel) throw new Error('Scrivi il telefono del cliente');
+    if (!_fiCliente) {
+      // il telefono puo' essere stato scritto senza premere 🔍
+      const { data } = await supa().from('fidelity_clienti').select('*').eq('telefono', tel).maybeSingle();
+      if (data) { _fiCliente = data; const { data: t } = await supa().from('fidelity_tessere').select('id').eq('cliente_id', data.id).eq('azienda_id', aziendaId).maybeSingle(); _fiTesseraEsiste = !!t; }
     }
+    if (_fiCliente) return _fiCliente;
+    const nome = fq('#fi-popup-nome').value.trim();
+    if (!nome) { fq('#fi-popup-form-nuovo').style.display = 'block'; throw new Error('Scrivi il nome del cliente'); }
+    const nuovo = { nome, telefono: tel, punti_totali: 0 };
+    if (_fiCfg.chiedi_cognome && fq('#fi-popup-cognome').value.trim()) nuovo.cognome = fq('#fi-popup-cognome').value.trim();
+    if (_fiCfg.chiedi_email && fq('#fi-popup-email').value.trim()) nuovo.email = fq('#fi-popup-email').value.trim();
+    if (_fiCfg.chiedi_nascita && fq('#fi-popup-nascita').value) nuovo.data_nascita = fq('#fi-popup-nascita').value;
+    const { data, error } = await supa().from('fidelity_clienti').insert(nuovo).select().single();
+    if (error) throw new Error(error.message);
+    _fiCliente = data;
+    return data;
+  }
+
+  async function fiConferma() {
+    const btn = fq('#fi-popup-emetti');
+    const msg = fq('#fi-popup-msg');
+    const etichetta = btn.textContent;
+    btn.disabled = true; btn.textContent = '…';
+    try {
+      const cliente = await fiClienteDaForm();
+      const nome = [cliente.nome, cliente.cognome].filter(Boolean).join(' ');
+      if (_fiMode === 'conto') {
+        const k = fiCalcolo();
+        _fiConto = { cliente, nome };
+        if (k.sconto > 0) {
+          _promoApplicata = { id: null, codice: 'FIDELITY', nome: 'Tessera fidelity −' + fiPerc() + '%', sconto: k.sconto, fidelity: true };
+          renderPromoApplicata();
+          aggiornaContoTotale();
+        }
+        const b = fq('#btn-fidelity-conto');
+        if (b) b.textContent = '🎁 Tessera: ' + nome + ' · punti alla chiusura';
+        fq('#modal-fidelity').style.display = 'none';
+        return;
+      }
+      const r = await fiRegistra(cliente, _fiTotale);
+      msg.innerHTML = '<div style="background:#f0fdf4;border-radius:10px;padding:12px;text-align:left;">'
+        + '<div style="font-weight:800;color:#16a34a;margin-bottom:6px;">✅ Tessera di ' + esc(nome) + '</div>'
+        + '<div>⭐ Punti: <strong>+' + (r.bonus + r.punti) + '</strong> (totale ' + r.totale + ')</div>'
+        + '<div>🏅 Livello: <strong>' + r.livello.charAt(0).toUpperCase() + r.livello.slice(1) + '</strong></div></div>';
+      setTimeout(() => { fq('#modal-fidelity').style.display = 'none'; }, 3000);
+    } catch (err) {
+      msg.innerHTML = '<span style="color:#dc2626;">' + esc(err.message) + '</span>';
+    }
+    btn.disabled = false; btn.textContent = etichetta;
+  }
+
+  // Punti sulla tessera dopo che il conto e' chiuso (pagato = totale dello scontrino)
+  async function fiRegistra(cliente, pagato) {
+    const c = _fiCfg || await caricaFiCfg();
+    const { data: tess } = await supa().from('fidelity_tessere').select('*').eq('cliente_id', cliente.id).eq('azienda_id', aziendaId).maybeSingle();
+    const bonus = (c.usa_bonus && !tess) ? (Number(c.bonus_benvenuto_punti) || 0) : 0;
+    const punti = c.usa_punti ? Math.round((Number(c.punti_per_euro) || 0) * pagato) : 0;
+    const totale = (tess?.punti_locali || 0) + bonus + punti;
+    const livello = totale >= (c.soglia_oro || 1500) ? 'oro' : totale >= (c.soglia_argento || 500) ? 'argento' : 'bronzo';
+    if (!tess) {
+      const { error } = await supa().from('fidelity_tessere').insert({ cliente_id: cliente.id, azienda_id: aziendaId, sede_id: sedeId || null,
+        punti_locali: totale, livello, visite: 1, importo_speso: pagato, ultimo_accesso: new Date().toISOString() });
+      if (error) throw new Error(error.message);
+    } else {
+      const { error } = await supa().from('fidelity_tessere').update({ punti_locali: totale, livello, visite: (tess.visite || 0) + 1,
+        importo_speso: Math.round(((Number(tess.importo_speso) || 0) + pagato) * 100) / 100, ultimo_accesso: new Date().toISOString() }).eq('id', tess.id);
+      if (error) throw new Error(error.message);
+    }
+    const mov = [];
+    if (bonus) mov.push({ cliente_id: cliente.id, azienda_id: aziendaId, tipo: 'benvenuto', punti: bonus, descrizione: 'Bonus iscrizione fidelity' });
+    mov.push({ cliente_id: cliente.id, azienda_id: aziendaId, tipo: 'acquisto', punti: punti, importo_speso: pagato, descrizione: 'Conto €' + pagato.toFixed(2) });
+    await supa().from('fidelity_movimenti').insert(mov);
+    await supa().from('fidelity_clienti').update({ punti_totali: (cliente.punti_totali || 0) + bonus + punti }).eq('id', cliente.id);
+    return { bonus, punti, totale, livello };
   }
 
   // ══════════════════════════════════════════
