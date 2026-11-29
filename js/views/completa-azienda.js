@@ -21,7 +21,7 @@ export async function render(container) {
 
   // Chi e' gia' loggato non deve mai vedere il form di accesso: l'azienda
   // attiva non e' in bozza, quindi qui serve la sola lettura dei requisiti.
-  if (user) { window.location.hash = "#/configurazione-azienda"; return; }
+  if (user) { window.location.hash = "#/attiva-locale"; return; }
 
   // ── Altrimenti mostra form login/registrazione ──
   document.querySelector(".app-header")?.style.setProperty("display","none");
@@ -626,7 +626,7 @@ function vaiInDashboard(az, inModifica) {
   if (inModifica) {
     document.querySelector(".app-header")?.style.removeProperty("display");
     document.querySelector(".topbar-global")?.style.removeProperty("display");
-    window.location.hash = "#/configurazione-azienda";
+    window.location.hash = "#/attiva-locale";
     return;
   }
   localStorage.removeItem("active_azienda_id");

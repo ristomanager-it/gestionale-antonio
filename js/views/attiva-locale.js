@@ -1,0 +1,370 @@
+import { supabase } from "../supabaseClient.js";
+
+/* Attiva il tuo locale — attivazione guidata in 6 passi, ognuno con un gesto.
+   1. Il locale: dati dalla partita IVA (anagrafica-piva)
+   2. Orari: un preset e un tocco per giorno (salvati sulla sede, come in RistoflowBook)
+   3. Staff: chi attiva diventa da solo il primo dipendente (crea_dipendente_titolare)
+   4. Listino: foto del menu, Tony crea categorie, prodotti, prezzi, IVA e reparto di stampa
+      (listino-foto) e compila il profilo RistoflowBook nei campi vuoti
+   5. Sala e tavoli: tipologie di tavolo (quanti, posti, forma)
+   6. Cassa e stampanti: rimanda a Configurazione > Cassa (ponte da scaricare, stampanti dalla foto)
+   Nata dall'attivazione di Mibio' (28/11): sei pagine diverse, voci che si bloccavano a vicenda. */
+
+const GIORNI = [["lun", "Lun"], ["mar", "Mar"], ["mer", "Mer"], ["gio", "Gio"], ["ven", "Ven"], ["sab", "Sab"], ["dom", "Dom"]];
+const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+async function chiama(nome, body) {
+  try {
+    const { data, error } = await supabase.functions.invoke(nome, { body });
+    if (!error) return data || {};
+    try { const j = await error.context.json(); return Object.assign({ ok: false }, j); } catch (e) { return { ok: false, errore: error.message }; }
+  } catch (e) { return { ok: false, errore: String(e?.message || e) }; }
+}
+
+async function fotoInDataUrl(file) {
+  let f = file;
+  try { const m = await import("../utils/immagini.js"); f = await m.comprimiImmagine(file, { latoMax: 2000, pesoObiettivo: 1200 * 1024 }); } catch (e) { /* originale */ }
+  return await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(f); });
+}
+
+export async function render(container) {
+  document.querySelector(".app-header")?.style.removeProperty("display");
+  const azienda = window.state?.azienda;
+  const aziendaId = azienda?.id;
+  if (!aziendaId) { container.innerHTML = '<div style="padding:24px;color:#b45309;">Nessuna azienda attiva.</div>'; return; }
+
+  container.innerHTML = `
+    <style>
+      .al-wrap{max-width:760px;margin:18px auto 60px;padding:0 14px;font-family:inherit}
+      .al-step{background:#fff;border:1px solid #e5e7eb;border-radius:16px;margin-bottom:12px;overflow:hidden}
+      .al-head{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer}
+      .al-num{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;background:#f1f5f9;color:#475569}
+      .al-step.fatto .al-num{background:#dcfce7;color:#166534}
+      .al-tit{font-weight:700;font-size:15px;color:#0f172a}
+      .al-sub{font-size:12px;color:#64748b;margin-top:1px}
+      .al-body{padding:0 16px 16px;display:none}
+      .al-step.aperto .al-body{display:block}
+      .al-btn{border:none;border-radius:10px;padding:10px 16px;font-weight:700;font-size:14px;cursor:pointer;background:#0E5A7A;color:#fff}
+      .al-btn.sec{background:#f1f5f9;color:#0f172a}
+      .al-btn:disabled{opacity:.6;cursor:default}
+      .al-in{width:100%;box-sizing:border-box;border:1px solid #d1d5db;border-radius:10px;padding:9px 11px;font-size:14px}
+      .al-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+      .al-lab{font-size:12px;font-weight:600;color:#64748b;margin:8px 0 3px}
+      .al-chip{border:1px solid #d1d5db;border-radius:999px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer;background:#fff;color:#334155}
+      .al-chip.on{background:#0E5A7A;border-color:#0E5A7A;color:#fff}
+      .al-esito{font-size:13px;margin-top:8px;min-height:16px}
+      @media(max-width:520px){.al-grid{grid-template-columns:1fr}}
+    </style>
+    <div class="al-wrap">
+      <div style="font-size:22px;font-weight:800;color:#0f172a;">🚀 Attiva il tuo locale</div>
+      <div style="font-size:13px;color:#64748b;margin:2px 0 10px;">${esc(azienda.nome || "")} · sei passi, ognuno con un gesto. Puoi farli in qualsiasi ordine.</div>
+      <div style="height:8px;background:#e5e7eb;border-radius:999px;overflow:hidden;margin-bottom:16px;"><div id="al-barra" style="height:100%;width:0;background:#16a34a;transition:width .4s;"></div></div>
+      <div id="al-passi"></div>
+      <div style="margin-top:18px;"><a href="#/home" style="font-size:13px;color:#0E5A7A;text-decoration:none;font-weight:700;">← Torna alla home</a></div>
+    </div>`;
+
+  const passiEl = container.querySelector("#al-passi");
+  const stato = {};
+  let sede = window.state?.sedeAttiva || null;
+  if (!sede?.id) {
+    const { data: sedi } = await supabase.from("sedi").select("id, nome, indirizzo, citta, orari_apertura").eq("azienda_id", aziendaId).order("created_at").limit(1);
+    sede = (sedi || [])[0] || null;
+  }
+
+  function passo(n, id, titolo, sottotitolo, fatto, corpo) {
+    const el = document.createElement("div");
+    el.className = "al-step" + (fatto ? " fatto" : "");
+    el.dataset.passo = id;
+    el.innerHTML = `<div class="al-head"><div class="al-num">${fatto ? "✓" : n}</div>
+      <div style="flex:1;"><div class="al-tit">${titolo}</div><div class="al-sub">${sottotitolo}</div></div>
+      <div style="color:#94a3b8;">▾</div></div><div class="al-body"></div>`;
+    el.querySelector(".al-head").onclick = () => el.classList.toggle("aperto");
+    corpo(el.querySelector(".al-body"), (ok, sub) => {
+      el.classList.toggle("fatto", ok);
+      el.querySelector(".al-num").textContent = ok ? "✓" : n;
+      if (sub) el.querySelector(".al-sub").textContent = sub;
+      stato[id] = ok;
+      aggiornaBarra();
+    });
+    stato[id] = fatto;
+    passiEl.appendChild(el);
+    return el;
+  }
+  function aggiornaBarra() {
+    const v = Object.values(stato);
+    container.querySelector("#al-barra").style.width = Math.round(100 * v.filter(Boolean).length / Math.max(v.length, 1)) + "%";
+  }
+
+  // dati di partenza
+  const [{ data: az }, { count: nDip }, { count: nProd }, { count: nTav }, { data: ponti }, { count: nStF }, { count: nStC }] = await Promise.all([
+    supabase.from("aziende").select("ragione_sociale, partita_iva, codice_fiscale, indirizzo, cap, citta, provincia, pec, codice_sdi").eq("id", aziendaId).single(),
+    supabase.from("dipendenti").select("id", { count: "exact", head: true }).eq("azienda_id", aziendaId).eq("attivo", true),
+    sede ? supabase.from("prodotti_vendita").select("id", { count: "exact", head: true }).eq("azienda_id", aziendaId).or("sede_id.eq." + sede.id + ",sede_id.is.null")
+         : supabase.from("prodotti_vendita").select("id", { count: "exact", head: true }).eq("azienda_id", aziendaId),
+    supabase.from("tavoli").select("id", { count: "exact", head: true }).eq("azienda_id", aziendaId).eq("attivo", true),
+    supabase.from("agenti_ponte").select("id, ultimo_contatto").eq("azienda_id", aziendaId),
+    supabase.from("stampanti_fiscali").select("id", { count: "exact", head: true }).eq("azienda_id", aziendaId).eq("attiva", true),
+    supabase.from("stampanti_comande").select("id", { count: "exact", head: true }).eq("azienda_id", aziendaId).eq("attiva", true),
+  ]);
+  const a = az || {};
+  const datiOk = !!(a.ragione_sociale && a.partita_iva && a.indirizzo && a.citta && a.cap && a.provincia);
+  const orariOk = !!(sede?.orari_apertura && Object.keys(sede.orari_apertura).length);
+
+  /* ---------- 1. Il locale ---------- */
+  passo(1, "dati", "🏢 Il locale", datiOk ? (a.ragione_sociale + " · P.IVA " + a.partita_iva) : "Scrivi la partita IVA: il resto si compila da solo", datiOk, (b, segna) => {
+    b.innerHTML = `
+      <div style="display:flex;gap:8px;"><input id="al-piva" class="al-in" inputmode="numeric" placeholder="Partita IVA (11 cifre)" value="${esc(a.partita_iva || "")}">
+      <button id="al-piva-btn" class="al-btn" style="white-space:nowrap;">Compila</button></div>
+      <div class="al-grid">
+        <div><div class="al-lab">Ragione sociale</div><input id="al-rs" class="al-in" value="${esc(a.ragione_sociale || "")}"></div>
+        <div><div class="al-lab">Codice fiscale</div><input id="al-cf" class="al-in" value="${esc(a.codice_fiscale || "")}"></div>
+        <div><div class="al-lab">Indirizzo</div><input id="al-ind" class="al-in" value="${esc(a.indirizzo || "")}"></div>
+        <div><div class="al-lab">Città</div><input id="al-citta" class="al-in" value="${esc(a.citta || "")}"></div>
+        <div><div class="al-lab">CAP</div><input id="al-cap" class="al-in" inputmode="numeric" value="${esc(a.cap || "")}"></div>
+        <div><div class="al-lab">Provincia</div><input id="al-prov" class="al-in" maxlength="2" value="${esc(a.provincia || "")}"></div>
+        <div><div class="al-lab">PEC</div><input id="al-pec" class="al-in" value="${esc(a.pec || "")}"></div>
+      </div>
+      <div style="margin-top:12px;"><button id="al-dati-salva" class="al-btn">Salva</button></div>
+      <div id="al-dati-esito" class="al-esito"></div>`;
+    const $ = (s) => b.querySelector(s);
+    $("#al-piva-btn").onclick = async () => {
+      const piva = $("#al-piva").value.replace(/\D/g, "");
+      if (piva.length !== 11) { $("#al-dati-esito").textContent = "La partita IVA ha 11 cifre."; return; }
+      $("#al-dati-esito").textContent = "Cerco nel registro…";
+      const r = await chiama("anagrafica-piva", { piva });
+      if (!r.ok || !r.anagrafica) { $("#al-dati-esito").textContent = "Non trovata: " + (r.errore || "compila a mano"); return; }
+      const x = r.anagrafica;
+      const metti = (id, v) => { if (v) $(id).value = v; };
+      metti("#al-rs", x.ragione_sociale); metti("#al-cf", x.codice_fiscale || piva); metti("#al-pec", x.pec);
+      metti("#al-ind", x.indirizzo); metti("#al-cap", x.cap); metti("#al-citta", x.citta); metti("#al-prov", x.provincia);
+      $("#al-dati-esito").textContent = "Dati compilati dal registro: controlla e premi Salva.";
+    };
+    $("#al-dati-salva").onclick = async () => {
+      const v = (s) => $(s).value.trim();
+      const dati = { partita_iva: v("#al-piva").replace(/\D/g, ""), ragione_sociale: v("#al-rs"), codice_fiscale: v("#al-cf") || null,
+        indirizzo: v("#al-ind"), citta: v("#al-citta"), cap: v("#al-cap"), provincia: v("#al-prov").toUpperCase(), pec: v("#al-pec") || null };
+      if (dati.partita_iva.length !== 11 || !dati.ragione_sociale || !dati.indirizzo || !dati.citta || !/^\d{5}$/.test(dati.cap) || dati.provincia.length !== 2) {
+        $("#al-dati-esito").innerHTML = '<span style="color:#dc2626;">Servono P.IVA, ragione sociale, indirizzo, città, CAP (5 cifre) e provincia (2 lettere).</span>'; return;
+      }
+      const { error } = await supabase.from("aziende").update(dati).eq("id", aziendaId);
+      if (error) { $("#al-dati-esito").innerHTML = '<span style="color:#dc2626;">❌ ' + esc(error.message) + "</span>"; return; }
+      if (sede && !sede.indirizzo) await supabase.from("sedi").update({ indirizzo: dati.indirizzo, citta: dati.citta }).eq("id", sede.id);
+      $("#al-dati-esito").innerHTML = '<span style="color:#16a34a;">✅ Salvato</span>';
+      segna(true, dati.ragione_sociale + " · P.IVA " + dati.partita_iva);
+    };
+  });
+
+  /* ---------- 2. Orari ---------- */
+  passo(2, "orari", "🕐 Orari di apertura", orariOk ? "Impostati" : "Un tocco sui giorni di apertura", orariOk, (b, segna) => {
+    const o = sede?.orari_apertura || {};
+    const primo = Object.values(o).find((x) => x && x.aperto) || {};
+    let modo = primo.solo_cena ? "cena" : (o && Object.keys(o).length ? "entrambi" : "entrambi");
+    const aperti = new Set(GIORNI.map((g) => g[0]).filter((g) => o[g] ? o[g].aperto : g !== "lun"));
+    b.innerHTML = `
+      <div class="al-lab">Quando lavorate</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="al-chip" data-modo="entrambi">Pranzo e cena</button>
+        <button class="al-chip" data-modo="cena">Solo cena</button>
+        <button class="al-chip" data-modo="pranzo">Solo pranzo</button>
+      </div>
+      <div class="al-lab">Giorni aperti (tocca per chiudere)</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">${GIORNI.map((g) => `<button class="al-chip" data-giorno="${g[0]}">${g[1]}</button>`).join("")}</div>
+      <div class="al-grid" style="margin-top:6px;">
+        <div data-fascia="pranzo"><div class="al-lab">Pranzo</div><div style="display:flex;gap:6px;align-items:center;"><input type="time" id="al-p1" class="al-in" value="${esc(primo.pranzo_inizio || "12:00")}"> – <input type="time" id="al-p2" class="al-in" value="${esc(primo.pranzo_fine || "14:30")}"></div></div>
+        <div data-fascia="cena"><div class="al-lab">Cena</div><div style="display:flex;gap:6px;align-items:center;"><input type="time" id="al-c1" class="al-in" value="${esc(primo.cena_inizio || "19:30")}"> – <input type="time" id="al-c2" class="al-in" value="${esc(primo.cena_fine || "22:30")}"></div></div>
+      </div>
+      <div style="margin-top:12px;"><button id="al-orari-salva" class="al-btn">Salva orari</button></div>
+      <div id="al-orari-esito" class="al-esito"></div>`;
+    const disegna = () => {
+      b.querySelectorAll("[data-modo]").forEach((x) => x.classList.toggle("on", x.dataset.modo === modo));
+      b.querySelectorAll("[data-giorno]").forEach((x) => x.classList.toggle("on", aperti.has(x.dataset.giorno)));
+      b.querySelector('[data-fascia="pranzo"]').style.opacity = modo === "cena" ? ".35" : "1";
+      b.querySelector('[data-fascia="cena"]').style.opacity = modo === "pranzo" ? ".35" : "1";
+    };
+    b.querySelectorAll("[data-modo]").forEach((x) => x.onclick = () => { modo = x.dataset.modo; disegna(); });
+    b.querySelectorAll("[data-giorno]").forEach((x) => x.onclick = () => { aperti.has(x.dataset.giorno) ? aperti.delete(x.dataset.giorno) : aperti.add(x.dataset.giorno); disegna(); });
+    disegna();
+    b.querySelector("#al-orari-salva").onclick = async () => {
+      if (!sede?.id) { b.querySelector("#al-orari-esito").textContent = "Crea prima una sede."; return; }
+      if (!aperti.size) { b.querySelector("#al-orari-esito").textContent = "Scegli almeno un giorno."; return; }
+      const v = (s) => b.querySelector(s).value;
+      const orari = {};
+      GIORNI.forEach(([g]) => {
+        orari[g] = { aperto: aperti.has(g), solo_cena: modo === "cena",
+          pranzo_inizio: modo === "cena" ? "" : v("#al-p1"), pranzo_fine: modo === "cena" ? "" : v("#al-p2"),
+          cena_inizio: modo === "pranzo" ? "" : v("#al-c1"), cena_fine: modo === "pranzo" ? "" : v("#al-c2") };
+      });
+      const { error } = await supabase.from("sedi").update({ orari_apertura: orari }).eq("id", sede.id);
+      if (error) { b.querySelector("#al-orari-esito").innerHTML = '<span style="color:#dc2626;">❌ ' + esc(error.message) + "</span>"; return; }
+      sede.orari_apertura = orari;
+      b.querySelector("#al-orari-esito").innerHTML = '<span style="color:#16a34a;">✅ Orari salvati (valgono anche per prenotazioni e RistoflowBook)</span>';
+      segna(true, "Impostati");
+    };
+  });
+
+  /* ---------- 3. Staff ---------- */
+  passo(3, "staff", "👥 Il tuo staff", nDip ? (nDip + (nDip === 1 ? " persona" : " persone")) : "Ci metto te come primo, poi aggiungi i collaboratori", !!nDip, async (b, segna) => {
+    b.innerHTML = '<div style="font-size:13px;color:#64748b;">Un momento…</div>';
+    let n = nDip || 0;
+    if (!n) {
+      const { error } = await supabase.rpc("crea_dipendente_titolare", { p_azienda: aziendaId });
+      if (!error) n = 1;
+    }
+    b.innerHTML = (n ? '<div style="font-size:14px;color:#166534;">✅ Ci sei tu come titolare.' + (n > 1 ? " Con te ci sono altre " + (n - 1) + " persone." : "") + "</div>"
+                     : '<div style="font-size:14px;color:#b45309;">Non sono riuscito ad aggiungerti: aggiungi il primo collaboratore a mano.</div>')
+      + '<div style="margin-top:10px;"><button class="al-btn sec" onclick="location.hash=\'#/crea-dipendente\'">➕ Aggiungi un collaboratore</button></div>'
+      + '<div style="font-size:12px;color:#64748b;margin-top:6px;">Il reparto si scrive: se non c\'è, si crea da solo.</div>';
+    segna(!!n, n ? n + (n === 1 ? " persona" : " persone") : null);
+  });
+
+  /* ---------- 4. Listino ---------- */
+  passo(4, "listino", "📋 Il listino", nProd ? (nProd + " prodotti in cassa") : "Fotografa il menu: Tony crea piatti, prezzi, IVA e reparti", !!nProd, (b, segna) => {
+    let proposta = null;
+    b.innerHTML = `
+      <div style="font-size:13px;color:#475569;margin-bottom:8px;">Fotografa tutte le pagine del menu (fino a 6). Tony crea le categorie, i piatti con i prezzi, l'IVA e dove esce la comanda (cucina, bar, pizzeria, pasticceria). Completa anche il profilo RistoflowBook.</div>
+      <input type="file" id="al-menu" accept="image/*" multiple style="display:none;">
+      <button id="al-menu-btn" class="al-btn" style="background:#7c3aed;">📷 Fotografa il menu</button>
+      <div id="al-menu-out" style="margin-top:10px;"></div>`;
+    const input = b.querySelector("#al-menu");
+    const out = b.querySelector("#al-menu-out");
+    b.querySelector("#al-menu-btn").onclick = () => input.click();
+    input.onchange = async () => {
+      const files = Array.from(input.files || []).slice(0, 6);
+      input.value = "";
+      if (!files.length) return;
+      out.innerHTML = '<div style="color:#7c3aed;">🤖 Tony sta leggendo il menu (' + files.length + ' foto)… può volerci un minuto.</div>';
+      const immagini = [];
+      for (const f of files) immagini.push(await fotoInDataUrl(f));
+      const r = await chiama("listino-foto", { azione: "leggi", azienda_id: aziendaId, immagini });
+      if (!r.ok) { out.innerHTML = '<div style="color:#dc2626;">❌ ' + esc(r.errore || "Non riuscito") + "</div>"; return; }
+      proposta = r;
+      mostra();
+    };
+    const REP = { cibo: "🍳 cucina", pizza: "🍕 pizzeria", dolce: "🍰 pasticceria", bevanda: "🍸 bar", vino: "🍷 bar", caffetteria: "☕ bar" };
+    function mostra() {
+      const tot = proposta.categorie.reduce((s, c) => s + c.prodotti.length, 0);
+      out.innerHTML = `<div style="font-size:13px;color:#334155;margin-bottom:6px;">Tony ha letto <b>${tot} prodotti</b> in <b>${proposta.categorie.length} categorie</b>. Correggi nomi e prezzi se serve, ✕ per togliere.</div>`
+        + proposta.categorie.map((c, ci) => `
+          <div style="border:1px solid #e5e7eb;border-radius:12px;padding:10px;margin-bottom:8px;">
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+              <input class="al-in" data-cat="${ci}" value="${esc(c.nome)}" style="font-weight:700;">
+              <span style="font-size:12px;color:#64748b;white-space:nowrap;">${REP[c.tipo] || "🍳 cucina"}</span>
+            </div>
+            ${c.prodotti.map((p, pi) => `
+              <div style="display:flex;gap:6px;align-items:center;margin-top:4px;">
+                <input class="al-in" data-nome="${ci}.${pi}" value="${esc(p.nome)}" style="flex:1;">
+                <input class="al-in" data-prezzo="${ci}.${pi}" value="${p.prezzo ? String(p.prezzo).replace(".", ",") : ""}" placeholder="€" inputmode="decimal" style="width:78px;text-align:right;${p.prezzo ? "" : "border-color:#f59e0b;"}">
+                <button data-togli="${ci}.${pi}" class="al-btn sec" style="padding:8px 10px;">✕</button>
+              </div>`).join("")}
+          </div>`).join("")
+        + `<button id="al-menu-salva" class="al-btn" style="margin-top:4px;">✅ Crea il listino</button><div id="al-menu-esito" class="al-esito"></div>`;
+      out.querySelectorAll("[data-cat]").forEach((x) => x.oninput = () => { proposta.categorie[+x.dataset.cat].nome = x.value; });
+      out.querySelectorAll("[data-nome]").forEach((x) => x.oninput = () => { const [c, p] = x.dataset.nome.split("."); proposta.categorie[c].prodotti[p].nome = x.value; });
+      out.querySelectorAll("[data-prezzo]").forEach((x) => x.oninput = () => { const [c, p] = x.dataset.prezzo.split("."); proposta.categorie[c].prodotti[p].prezzo = Number(String(x.value).replace(",", ".")) || 0; });
+      out.querySelectorAll("[data-togli]").forEach((x) => x.onclick = () => {
+        const [c, p] = x.dataset.togli.split(".").map(Number);
+        proposta.categorie[c].prodotti.splice(p, 1);
+        if (!proposta.categorie[c].prodotti.length) proposta.categorie.splice(c, 1);
+        mostra();
+      });
+      out.querySelector("#al-menu-salva").onclick = async (ev) => {
+        ev.target.disabled = true;
+        const r = await chiama("listino-foto", { azione: "salva", azienda_id: aziendaId, sede_id: sede?.id || null, categorie: proposta.categorie, profilo: proposta.profilo });
+        ev.target.disabled = false;
+        if (!r.ok) { out.querySelector("#al-menu-esito").innerHTML = '<span style="color:#dc2626;">❌ ' + esc(r.errore || "Non salvato") + "</span>"; return; }
+        out.innerHTML = '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;color:#166534;">✅ Listino creato: ' + r.prodotti_creati + " prodotti in " + (r.categorie_create || 0) + " categorie nuove."
+          + (r.campi_profilo ? " Profilo RistoflowBook completato (" + r.campi_profilo + " voci)." : "")
+          + '<div style="font-size:12px;margin-top:6px;">Prezzi, IVA e reparti si cambiano poi in Categorie e Prodotti.</div></div>';
+        segna(true, r.prodotti_creati + " prodotti in cassa");
+      };
+    }
+  });
+
+  /* ---------- 5. Sala e tavoli ---------- */
+  passo(5, "sala", "🪑 Sala e tavoli", nTav ? (nTav + " tavoli") : "Quanti tavoli, da quanti posti", !!nTav, (b, segna) => {
+    const righe = [{ n: 6, posti: 2, forma: "quadrato" }, { n: 4, posti: 4, forma: "rettangolo" }];
+    b.innerHTML = `
+      <div class="al-lab">Nome della sala</div><input id="al-sala" class="al-in" value="Sala" style="max-width:260px;">
+      <div class="al-lab" style="margin-top:12px;">Tipi di tavolo</div>
+      <div id="al-tipi"></div>
+      <button id="al-tipo-add" class="al-btn sec" style="margin-top:6px;">➕ Altro tipo di tavolo</button>
+      <div id="al-tot" style="font-size:13px;color:#334155;margin-top:10px;"></div>
+      <div style="margin-top:10px;"><button id="al-sala-salva" class="al-btn">Crea i tavoli</button></div>
+      <div id="al-sala-esito" class="al-esito"></div>`;
+    const box = b.querySelector("#al-tipi");
+    const FORME = [["quadrato", "◼ quadrato"], ["rettangolo", "▬ rettangolare"], ["tondo", "● tondo"]];
+    function disegna() {
+      box.innerHTML = righe.map((r, i) => `
+        <div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap;">
+          <input type="number" min="1" class="al-in" data-n="${i}" value="${r.n}" style="width:70px;">
+          <span style="font-size:13px;">tavoli da</span>
+          <input type="number" min="1" class="al-in" data-posti="${i}" value="${r.posti}" style="width:70px;">
+          <span style="font-size:13px;">posti</span>
+          <select class="al-in" data-forma="${i}" style="width:auto;">${FORME.map((f) => `<option value="${f[0]}" ${f[0] === r.forma ? "selected" : ""}>${f[1]}</option>`).join("")}</select>
+          ${righe.length > 1 ? `<button class="al-btn sec" data-via="${i}" style="padding:8px 10px;">✕</button>` : ""}
+        </div>`).join("");
+      box.querySelectorAll("[data-n]").forEach((x) => x.oninput = () => { righe[+x.dataset.n].n = Math.max(0, parseInt(x.value) || 0); totale(); });
+      box.querySelectorAll("[data-posti]").forEach((x) => x.oninput = () => { righe[+x.dataset.posti].posti = Math.max(1, parseInt(x.value) || 1); totale(); });
+      box.querySelectorAll("[data-forma]").forEach((x) => x.onchange = () => { righe[+x.dataset.forma].forma = x.value; });
+      box.querySelectorAll("[data-via]").forEach((x) => x.onclick = () => { righe.splice(+x.dataset.via, 1); disegna(); });
+      totale();
+    }
+    function totale() {
+      const t = righe.reduce((s, r) => s + r.n, 0), c = righe.reduce((s, r) => s + r.n * r.posti, 0);
+      b.querySelector("#al-tot").innerHTML = "In tutto: <b>" + t + " tavoli</b>, <b>" + c + " coperti</b>.";
+    }
+    b.querySelector("#al-tipo-add").onclick = () => { righe.push({ n: 2, posti: 6, forma: "rettangolo" }); disegna(); };
+    disegna();
+    b.querySelector("#al-sala-salva").onclick = async (ev) => {
+      const esito = b.querySelector("#al-sala-esito");
+      const totT = righe.reduce((s, r) => s + r.n, 0);
+      if (!totT) { esito.textContent = "Metti almeno un tavolo."; return; }
+      if (totT > 200) { esito.textContent = "Massimo 200 tavoli in una volta."; return; }
+      ev.target.disabled = true;
+      const nomeSala = (b.querySelector("#al-sala").value || "Sala").trim();
+      let salaId = null;
+      const { data: esiste } = await supabase.from("sale").select("id").eq("azienda_id", aziendaId).ilike("nome", nomeSala).maybeSingle();
+      if (esiste) salaId = esiste.id;
+      else {
+        const coperti = righe.reduce((s, r) => s + r.n * r.posti, 0);
+        const { data: s, error } = await supabase.from("sale").insert({ azienda_id: aziendaId, sede_id: sede?.id || null, nome: nomeSala, attiva: true, capienza_max: coperti }).select("id").single();
+        if (error) { ev.target.disabled = false; esito.innerHTML = '<span style="color:#dc2626;">❌ ' + esc(error.message) + "</span>"; return; }
+        salaId = s.id;
+      }
+      const { data: ult } = await supabase.from("tavoli").select("numero").eq("azienda_id", aziendaId).order("numero", { ascending: false, nullsFirst: false }).limit(1);
+      let num = Number(ult?.[0]?.numero) || 0;
+      const nuovi = [];
+      righe.forEach((r) => {
+        for (let i = 0; i < r.n; i++) {
+          num++;
+          nuovi.push({ azienda_id: aziendaId, sede_id: sede?.id || null, sala_id: salaId, numero: num, nome: String(num),
+            coperti_min: 1, coperti_max: r.posti, sedie: r.posti, forma: r.forma, unibile: true, attivo: true, prenotabile_online: true });
+        }
+      });
+      const { error } = await supabase.from("tavoli").insert(nuovi);
+      ev.target.disabled = false;
+      if (error) { esito.innerHTML = '<span style="color:#dc2626;">❌ ' + esc(error.message) + "</span>"; return; }
+      esito.innerHTML = '<span style="color:#16a34a;">✅ Creati ' + nuovi.length + ' tavoli nella sala "' + esc(nomeSala) + '". La disposizione si sistema in Sala.</span>';
+      segna(true, ((nTav || 0) + nuovi.length) + " tavoli");
+    };
+  });
+
+  /* ---------- 6. Cassa e stampanti ---------- */
+  const pontiVivi = (ponti || []).filter((p) => p.ultimo_contatto && Date.now() - new Date(p.ultimo_contatto).getTime() < 5 * 60000).length;
+  const cassaOk = pontiVivi > 0 && (nStF || 0) > 0;
+  passo(6, "cassa", "🖨️ Cassa e stampanti", cassaOk ? "Ponte collegato · " + (nStF + nStC) + " stampanti" : "Scarica il ponte sul computer del locale e fotografa le stampanti", cassaOk, (b) => {
+    b.innerHTML = `
+      <div style="font-size:14px;line-height:1.7;">
+        ${pontiVivi ? "✅" : "⬜"} Ponte sul computer del locale ${pontiVivi ? "collegato" : "da installare"}<br>
+        ${nStF ? "✅" : "⬜"} Registratore fiscale ${nStF ? "collegato" : "da collegare"}<br>
+        ${nStC ? "✅" : "⬜"} Stampanti comande: ${nStC || 0}
+      </div>
+      <div style="font-size:12px;color:#64748b;margin:6px 0 10px;">Dal computer del locale: scarica il ponte con un clic, poi fotografa l'etichetta di ogni stampante.</div>
+      <button class="al-btn" onclick="location.hash='#/bo-configurazione?tab=cassa'">Vai a Cassa e stampanti</button>`;
+  });
+
+  aggiornaBarra();
+  // apre il primo passo da fare
+  const primo = passiEl.querySelector(".al-step:not(.fatto)");
+  if (primo) primo.classList.add("aperto");
+}

@@ -8,7 +8,7 @@ window.initMenu = initMenu;
    Bumpare APP_V a ogni deploy: tutti i moduli vengono
    riscaricati subito dai browser, senza aspettare la cache.
 ========================================================= */
-const APP_V = "20261128-9";
+const APP_V = "20261129-1";
 window.APP_V = APP_V;
 
 // ── AGGIORNAMENTO AUTOMATICO ──
@@ -186,6 +186,7 @@ const routes = {
   profilo: () => imp("./views/completa-profilo.js"),
   completaAzienda: () => imp("./views/completa-azienda.js"),
   "configurazione-azienda": () => imp("./views/configurazione-azienda.js"),
+  "attiva-locale": () => imp("./views/attiva-locale.js"),
   "fatturazione-impostazioni": () => imp("./views/fatturazione-impostazioni.js"),
   "autofatture": () => imp("./views/autofatture.js"),
   "fatture-emesse": () => imp("./views/fatture-emesse.js"),
