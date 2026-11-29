@@ -846,11 +846,13 @@ export async function render(container) {
       + '<div style="background:white;border:1px solid #e5e7eb;border-radius:14px;padding:16px;margin-top:12px;">'
       + '<div style="font-weight:700;font-size:15px;margin-bottom:4px;">📷 Collega una stampante dalla foto</div>'
       + '<div style="font-size:13px;color:#64748b;margin-bottom:10px;">Fotografa l\'etichetta della stampante o il foglio di rete che stampa da sola: Tony riconosce registratore, stampante comande o etichette e la collega a ' + esc(nomeSede(currentSedeId)) + '.</div>'
+      + '<div id="pl-come-foglio"></div>'
       + '<input type="file" id="pl-foto" accept="image/*" capture="environment" multiple style="display:none;">'
       + '<button id="pl-foto-btn" style="background:#7c3aed;color:white;border:none;padding:10px 16px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:600;">📷 Fai la foto</button>'
       + '<div id="pl-foto-esito" style="margin-top:10px;font-size:13px;"></div>'
       + '</div>';
 
+    import('../../utils/ponte-installa.js').then(function (pi) { const el = wrap.querySelector('#pl-come-foglio'); if (el) el.innerHTML = pi.htmlComeFoglio(false); }).catch(function () {});
     // ── foto della stampante: Tony legge, l'admin conferma con un tocco ──
     const fotoInput = wrap.querySelector('#pl-foto');
     const fotoEsito = wrap.querySelector('#pl-foto-esito');
@@ -982,8 +984,8 @@ export async function render(container) {
       + '<li>Alla fine deve comparire <b>Realtime iscrizione: ok</b>. Il Mac deve restare acceso e collegato alla corrente; un portatile con il coperchio aperto.</li></ol>'
       + '<h2>3. Collegare le stampanti</h2><ol>'
       + '<li>Nella stessa pagina premi <b>📷 Fai la foto</b> e fotografa l\'etichetta della stampante.</li>'
-      + '<li>Se Tony non legge l\'indirizzo IP, fai uscire il foglio di rete e fotografalo:'
-      + '<div class="box">Stampanti Epson TM (comande): spegnila, tieni premuto <b>FEED</b>, riaccendila e lascia il tasto quando stampa.<br>'
+      + '<li>Se Tony non legge l\'indirizzo IP, fai uscire il foglio di rete (in alto c\'è scritto Network Status o simile, la riga che conta è <b>IP Address</b>, es. 192.168.1.50) e fotografalo:'
+      + '<div class="box">Stampanti Epson TM (comande): spegnila, tieni premuto <b>FEED</b>, riaccendila e lascia il tasto quando stampa (o premi il tastino sul retro vicino al cavo di rete).<br>Star, Bixolon, Custom: tieni premuto <b>FEED</b> mentre la accendi.<br>'
       + 'Brother QL (etichette): tieni premuto il tasto di taglio finché esce il foglio.<br>'
       + 'Registratore fiscale: stampa le impostazioni di rete dal menu, oppure chiedi l\'IP al tecnico.</div></li>'
       + '<li>Per le stampanti comande tocca il reparto: Cucina, Bar, Pizzeria, Pasticceria o Preconti.</li>'

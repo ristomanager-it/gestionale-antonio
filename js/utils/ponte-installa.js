@@ -121,3 +121,29 @@ export async function installaPonte(box, creaToken, tipo) {
   };
   return r.token;
 }
+
+/* Come far stampare il "foglio di rete" (lo scontrino con l'IP) e cosa fotografare, con un esempio.
+   Tony legge marca e modello dall'etichetta, ma l'IP sta quasi sempre solo su quel foglio. */
+export function htmlComeFoglio(aperto) {
+  const riga = (t, evid) => '<div style="' + (evid ? "background:#fde68a;font-weight:700;margin:0 -6px;padding:0 6px;" : "") + '">' + t + "</div>";
+  const esempio = '<div style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:1.45;background:#fff;color:#111;'
+    + 'border:1px dashed #cbd5e1;border-radius:4px;padding:10px 12px;width:230px;box-shadow:0 2px 6px rgba(0,0,0,.08);">'
+    + riga("&lt;Network Status Sheet&gt;") + riga("Model : TM-m30") + riga("MAC Address : 00:26:AB:12:34:56")
+    + riga("IP Address Acquisition : DHCP") + riga("IP Address : 192.168.1.50", true) + riga("Subnet Mask : 255.255.255.0")
+    + riga("Default Gateway : 192.168.1.1") + "</div>";
+  const li = 'style="margin:4px 0;"';
+  return '<details' + (aperto ? " open" : "") + ' style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:13px;color:#334155;">'
+    + '<summary style="cursor:pointer;font-weight:700;color:#0E5A7A;">🧾 Come far stampare il foglio con l\'indirizzo IP</summary>'
+    + '<div style="margin-top:8px;line-height:1.5;">Per collegare una stampante serve il suo <b>indirizzo IP</b>. Di solito non è sull\'etichetta: la stampante lo scrive su un foglio che stampa da sola. Accendila collegata al cavo di rete (o al Wi-Fi del locale), poi:'
+    + '<ul style="margin:6px 0 8px;padding-left:18px;">'
+    + "<li " + li + "><b>Epson TM</b> (TM-m30, TM-T20, TM-T88, comande e preconti): spegnila, tieni premuto <b>FEED</b> (avanzamento carta), riaccendila e lascia il tasto quando inizia a stampare. Sui modelli con un <b>tastino sul retro</b> vicino al cavo di rete basta premere quello.</li>"
+    + "<li " + li + "><b>Star, Bixolon, Custom</b>: come Epson, tieni premuto <b>FEED</b> mentre la accendi.</li>"
+    + "<li " + li + "><b>Brother QL</b> (etichette): tieni premuto il tasto di <b>taglio</b> (forbici) finché esce il foglio delle impostazioni.</li>"
+    + "<li " + li + "><b>Registratore fiscale</b> (Epson FP-81, FP-90…): fotografa l'<b>etichetta sotto</b> (c'è la matricola). Per l'IP stampa le impostazioni di rete dal menu del registratore, oppure chiedilo al tecnico che l'ha installato.</li>"
+    + "</ul>"
+    + '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;">' + esempio
+    + '<div style="flex:1;min-width:180px;"><b>Esempio di foglio.</b> La riga che conta è <b>IP Address</b> (evidenziata). Non serve altro: subnet e gateway li ignora.<br><br>'
+    + "<b>Per una foto che Tony legge al primo colpo</b>: foglio steso sul banco, tutto dentro l'inquadratura, con luce e senza riflessi. Puoi mandare più foto insieme: <b>etichetta + foglio</b>.<br><br>"
+    + "Se il foglio dice <b>0.0.0.0</b> o <b>169.254…</b>, la stampante non è in rete: controlla il cavo e riprova.</div>"
+    + "</div></div></details>";
+}

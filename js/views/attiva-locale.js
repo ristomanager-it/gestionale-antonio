@@ -1,5 +1,5 @@
 import { supabase } from "../supabaseClient.js";
-import { installaPonte, dispositivo, NOME_DISPOSITIVO } from "../utils/ponte-installa.js";
+import { installaPonte, dispositivo, NOME_DISPOSITIVO, htmlComeFoglio } from "../utils/ponte-installa.js";
 
 /* Attiva il tuo locale — attivazione guidata in 6 passi, ognuno con un gesto.
    1. Il locale: dati dalla partita IVA (anagrafica-piva)
@@ -365,7 +365,8 @@ export async function render(container) {
         <button id="al-ponte" class="al-btn">⬇️ ${dispositivo() === "telefono" ? "Installa il ponte sul computer del locale" : "Installa il ponte su questo " + NOME_DISPOSITIVO[dispositivo()]}</button>
         <button class="al-btn sec" onclick="location.hash='#/bo-configurazione?tab=cassa'">📷 Collega le stampanti</button>
       </div>
-      <div id="al-ponte-esito" class="al-esito"></div>`;
+      <div id="al-ponte-esito" class="al-esito"></div>
+      <div style="margin-top:12px;">${htmlComeFoglio(false)}</div>`;
     b.querySelector("#al-ponte").onclick = async (ev) => {
       ev.target.disabled = true;
       await installaPonte(b.querySelector("#al-ponte-esito"), async () => {
