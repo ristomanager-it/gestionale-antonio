@@ -23,14 +23,9 @@ function intervallo(p) {
 const NOMI_PER = { oggi: "Oggi", settimana: "Settimana", mese: "Mese", anno: "Anno", pers: "Scegli" };
 
 async function dati(per) {
-  const [r, inc] = await Promise.all([
-    sb().rpc("bussola_piattaforma", { p_da: per.da, p_a: per.a }),
-    sb().rpc("bussola_incassato_totale"),
-  ]);
-  if (r.error) throw r.error;
-  // incassato in totale, da sempre a oggi (non dipende dal periodo scelto)
-  r.data.incassato = inc.error ? null : inc.data;
-  return r.data;
+  const { data, error } = await sb().rpc("bussola_piattaforma", { p_da: per.da, p_a: per.a });
+  if (error) throw error;
+  return data;
 }
 function somme(d) {
   const e = d.entrate || {}, c = d.costi || {};
@@ -91,9 +86,7 @@ export async function render(container) {
     '<div class="bs-salve">🧭 Bussola Ristoflow<span>tutta la piattaforma · ' + esc(per.da.split("-").reverse().join("/")) + " – " + esc(per.a.split("-").reverse().join("/")) + "</span></div>" +
     '<div class="bs-per">' + Object.keys(NOMI_PER).map(p => '<button data-per="' + p + '" class="' + (p === periodo ? "on" : "") + '">' + NOMI_PER[p] + "</button>").join("") + "</div>" +
     (periodo === "pers" ? '<div class="bs-date"><input type="date" id="bs-da" value="' + per.da + '"><input type="date" id="bs-a" value="' + per.a + '"><button id="bs-vai">Vai</button></div>' : "") +
-    '<div class="bs-testa"><span>Entrate</span><b>' + euro(s.entrate) + "</b><i>abbonamenti e servizi, IVA esclusa</i>" +
-    (d.incassato ? '<i style="display:block;margin-top:6px;font-style:normal;color:#1c8a56;font-weight:700;">Incassato in totale ' + euro(d.incassato.totale) + "</i>"
-      + '<i style="display:block;font-size:11px;">da sempre a oggi: abbonamenti ' + euro(d.incassato.abbonamenti) + " · Fondatori " + euro(d.incassato.fondatori) + " · ricariche AI " + euro(d.incassato.ricariche_ai) + "</i>" : "") + "</div>" +
+    '<div class="bs-testa"><span>Entrate</span><b>' + euro(s.entrate) + "</b><i>abbonamenti e servizi, IVA esclusa</i></div>" +
     '<div class="bs-arco">' + arco(s, false) + "</div>" +
     '<div class="bs-bep"><span>Pareggio</span><b>' + euro(s.costi) + "</b></div>" +
     '<div class="bs-marg ' + (s.margine >= 0 ? "su" : "giu") + '"><span>Margine</span><b>' + (s.margine >= 0 ? "+" : "") + euro(s.margine) + "</b><i>" + perc + (fissi.length ? "" : " · senza costi fissi") + "</i></div>" +
@@ -102,7 +95,7 @@ export async function render(container) {
     '<div class="bs-chiavi"><span><i style="background:#cf3f36"></i>Tony e AI ' + Math.round(pc(s.ai)) + '%</span><span><i style="background:#d97a25"></i>Pubblicità e provvigioni ' + Math.round(pc(s.var)) + '%</span><span><i style="background:#c9a81f"></i>Costi fissi ' + (fissi.length ? Math.round(pc(s.fissi)) + "%" : "—") + '</span><span><i style="background:#1c8a56"></i>Margine ' + Math.max(0, Math.round(pc(s.margine))) + "%</span></div>" +
 
     '<div class="bs-tit">Entrate</div><div class="bs-box">' +
-    riga("Abbonamenti", "spalmati sui giorni del periodo" + (e.abbonamenti_senza_importo ? " · " + e.abbonamenti_senza_importo + " senza importo, non contati" : ""), euro2(e.abbonamenti)) +
+    riga("Abbonamenti", "annuali per intero il giorno del pagamento, mensili per i giorni del periodo" + (e.abbonamenti_senza_importo ? " · " + e.abbonamenti_senza_importo + " senza importo, non contati" : ""), euro2(e.abbonamenti)) +
     riga("Posti Fondatore pagati", (e.fondatori_n || 0) + " nel periodo · " + ((d.posti_fondatore || {}).pagati || 0) + " di " + ((d.posti_fondatore || {}).totali || 20) + " in tutto", euro2(e.fondatori)) +
     riga("Ricariche crediti AI", "", euro2(e.ricariche_ai)) + "</div>" +
 
