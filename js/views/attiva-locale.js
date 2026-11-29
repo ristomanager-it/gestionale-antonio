@@ -1,4 +1,5 @@
 import { supabase } from "../supabaseClient.js";
+import { installaPonte, dispositivo, NOME_DISPOSITIVO } from "../utils/ponte-installa.js";
 
 /* Attiva il tuo locale — attivazione guidata in 6 passi, ognuno con un gesto.
    1. Il locale: dati dalla partita IVA (anagrafica-piva)
@@ -7,7 +8,7 @@ import { supabase } from "../supabaseClient.js";
    4. Listino: foto del menu, Tony crea categorie, prodotti, prezzi, IVA e reparto di stampa
       (listino-foto) e compila il profilo RistoflowBook nei campi vuoti
    5. Sala e tavoli: tipologie di tavolo (quanti, posti, forma)
-   6. Cassa e stampanti: rimanda a Configurazione > Cassa (ponte da scaricare, stampanti dalla foto)
+   6. Cassa e stampanti: il ponte giusto per il dispositivo (Windows .cmd, Mac comando, telefono: link al computer)
    Nata dall'attivazione di Mibio' (28/11): sei pagine diverse, voci che si bloccavano a vicenda. */
 
 const GIORNI = [["lun", "Lun"], ["mar", "Mar"], ["mer", "Mer"], ["gio", "Gio"], ["ven", "Ven"], ["sab", "Sab"], ["dom", "Dom"]];
@@ -359,35 +360,19 @@ export async function render(container) {
         ${nStF ? "✅" : "⬜"} Registratore fiscale ${nStF ? "collegato" : "da collegare"}<br>
         ${nStC ? "✅" : "⬜"} Stampanti comande: ${nStC || 0}
       </div>
-      <div style="font-size:12px;color:#64748b;margin:6px 0 10px;">Apri questa pagina <b>dal computer del locale</b> (Windows, nella stessa rete delle stampanti) e premi il pulsante: si scarica il ponte con il codice dentro. Doppio clic sul file e si installa da solo.</div>
+      <div style="font-size:12px;color:#64748b;margin:6px 0 10px;">Premi il pulsante <b>dal computer del locale</b> (Windows o Mac, nella stessa rete delle stampanti): ti dà il ponte giusto per quel computer, con il codice dentro.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button id="al-ponte" class="al-btn">⬇️ Scarica il ponte per questo computer</button>
+        <button id="al-ponte" class="al-btn">⬇️ ${dispositivo() === "telefono" ? "Installa il ponte sul computer del locale" : "Installa il ponte su questo " + NOME_DISPOSITIVO[dispositivo()]}</button>
         <button class="al-btn sec" onclick="location.hash='#/bo-configurazione?tab=cassa'">📷 Collega le stampanti</button>
       </div>
       <div id="al-ponte-esito" class="al-esito"></div>`;
     b.querySelector("#al-ponte").onclick = async (ev) => {
-      const esito = b.querySelector("#al-ponte-esito");
       ev.target.disabled = true;
-      const { data, error } = await supabase.rpc("crea_token_ponte", { p_azienda: aziendaId, p_sede: sede?.id || null, p_nome: "PC cassa" });
+      await installaPonte(b.querySelector("#al-ponte-esito"), async () => {
+        const { data, error } = await supabase.rpc("crea_token_ponte", { p_azienda: aziendaId, p_sede: sede?.id || null, p_nome: "PC cassa" });
+        return error ? { errore: error.message } : data;
+      });
       ev.target.disabled = false;
-      if (error || !data?.token) { esito.innerHTML = '<span style="color:#dc2626;">❌ ' + esc(error?.message || "Non riuscito: solo l'admin può creare il ponte") + "</span>"; return; }
-      const comando = "irm https://raw.githubusercontent.com/ristomanager-it/gestionale-antonio/main/tools/fiscal-agent/install-windows.ps1 | iex";
-      const cmd = ["@echo off", "title Ristoflow - installazione del ponte",
-        "echo ==================================================", "echo   PONTE RISTOFLOW - installazione", "echo ==================================================",
-        "echo  1. Lascia aperta questa finestra: ci vogliono 2-3 minuti.", "echo  2. Quando chiede le stampanti premi INVIO per confermare.",
-        "echo  3. Alla fine deve comparire: Realtime iscrizione: ok", "echo  Il computer deve restare acceso durante il servizio.", "echo.",
-        'set "RISTOFLOW_PONTE_TOKEN=' + data.token + '"',
-        'powershell -NoProfile -ExecutionPolicy Bypass -Command "' + comando + '"', "echo.", "pause"].join("\r\n") + "\r\n";
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(new Blob([cmd], { type: "application/octet-stream" }));
-      link.download = "Installa-ponte-Ristoflow.cmd";
-      document.body.appendChild(link); link.click(); link.remove();
-      setTimeout(() => URL.revokeObjectURL(link.href), 5000);
-      esito.innerHTML = '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px;color:#166534;line-height:1.5;">✅ Scaricato <b>Installa-ponte-Ristoflow.cmd</b><br>'
-        + "1. Apri la cartella <b>Download</b> e fai <b>doppio clic</b> sul file.<br>"
-        + "2. Se Windows dice \"Windows ha protetto il PC\": <b>Ulteriori informazioni</b> › <b>Esegui comunque</b>.<br>"
-        + "3. Premi <b>Invio</b> quando chiede le stampanti. Poi collega le stampanti con la foto.<br>"
-        + '<span style="font-size:12px;color:#64748b;">Il file contiene il codice del ponte: cancellalo dopo l\'installazione.</span></div>';
     };
   });
 

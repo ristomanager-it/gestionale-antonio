@@ -927,6 +927,24 @@ async function listaDecisioni(supabase, aziendaId) {
     }
   } catch (e) { /* niente */ }
 
+  // ── PONTE DELLA CASSA ───────────────────────────────────────────────────
+  // Senza ponte acceso la cassa non emette scontrini (accoda_fiscale li rifiuta): va detto in home,
+  // anche a chi ha chiuso l'attivazione dal telefono e non e' mai passato dal computer.
+  try {
+    const [{ data: ponti }, { count: nProd }] = await Promise.all([
+      supabase.from("agenti_ponte").select("ultimo_contatto").eq("azienda_id", aziendaId),
+      supabase.from("prodotti_vendita").select("id", { count: "exact", head: true }).eq("azienda_id", aziendaId),
+    ]);
+    const vivo = (ponti || []).some(p => p.ultimo_contatto && Date.now() - new Date(p.ultimo_contatto).getTime() < 10 * 60000);
+    if (!vivo && (ponti || []).length) {
+      out.push({ livello: "rosso", link: "#/bo-configurazione?tab=cassa", titolo: "Ponte della cassa spento",
+        sotto: "Scontrini e comande non escono: accendi il computer della cassa, il ponte riparte da solo." });
+    } else if (!vivo && nProd) {
+      out.push({ livello: "giallo", link: "#/attiva-locale", titolo: "Cassa non ancora collegata",
+        sotto: "Dal computer del locale (Windows o Mac) installa il ponte: un clic, poi la foto delle stampanti." });
+    }
+  } catch (e) { /* niente */ }
+
   return out;
 }
 

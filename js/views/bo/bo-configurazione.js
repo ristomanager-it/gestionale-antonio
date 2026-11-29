@@ -821,7 +821,6 @@ export async function render(container) {
       return min < 5 ? '<span style="color:#16a34a;">🟢 collegato</span>'
         : '<span style="color:#dc2626;">🔴 fermo dal ' + new Date(b.ultimo_contatto).toLocaleString('it-IT') + '</span>';
     };
-    const comando = 'irm https://raw.githubusercontent.com/ristomanager-it/gestionale-antonio/main/tools/fiscal-agent/install-windows.ps1 | iex';
 
     const righe = (lista || []).map(function (p) {
       return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9;gap:8px;">'
@@ -835,7 +834,7 @@ export async function render(container) {
     wrap.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div style="font-size:18px;font-weight:700;color:#0f172a;">🔌 Ponte del locale</div>'
       + '<button id="pl-proc" style="background:#f1f5f9;color:#0E5A7A;border:none;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;">📄 Procedura</button></div>'
-      + '<div style="font-size:13px;color:#64748b;margin:2px 0 14px;">Il computer del locale che manda comande e scontrini alle stampanti e al registratore. Dal computer del locale premi "Crea e scarica il ponte", poi fai doppio clic sul file scaricato: si installa da solo.</div>'
+      + '<div style="font-size:13px;color:#64748b;margin:2px 0 14px;">Il computer del locale che manda comande e scontrini alle stampanti e al registratore. Dal computer del locale (Windows o Mac) premi "Installa il ponte": su Windows si scarica un file da aprire con doppio clic, su Mac un comando da incollare nel Terminale.</div>'
       + '<div style="background:white;border:1px solid #e5e7eb;border-radius:14px;padding:16px;">'
       + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">'
       + '<input id="pl-nome" class="input" placeholder="Nome (es. PC cassa)" style="flex:1;min-width:180px;">'
@@ -927,53 +926,16 @@ export async function render(container) {
     const esitoEl = wrap.querySelector('#pl-esito');
     wrap.querySelector('#pl-proc').onclick = function () { apriProceduraPonte(nomeSede(currentSedeId)); };
     const btn = wrap.querySelector('#pl-crea');
+    // il ponte giusto per il dispositivo: Windows file .cmd, Mac comando per il Terminale, telefono solo il link
     btn.onclick = async function () {
       btn.disabled = true;
+      const pi = await import('../../utils/ponte-installa.js');
       const nome = (wrap.querySelector('#pl-nome').value || '').trim();
-      const { data, error: e } = await supa().rpc('crea_token_ponte', { p_azienda: aziendaId, p_sede: currentSedeId || null, p_nome: nome || null });
+      await pi.installaPonte(esitoEl, async function () {
+        const { data, error: e } = await supa().rpc('crea_token_ponte', { p_azienda: aziendaId, p_sede: currentSedeId || null, p_nome: nome || null });
+        return e ? { errore: e.message } : data;
+      });
       btn.disabled = false;
-      if (e || !data?.token) { esitoEl.textContent = '❌ ' + (e?.message || 'Creazione non riuscita'); return; }
-      // file .cmd con il codice dentro: doppio clic e il ponte si installa da solo
-      const cmd = ['@echo off', 'title Ristoflow - installazione del ponte',
-        'echo ==================================================',
-        'echo   PONTE RISTOFLOW - installazione',
-        'echo ==================================================',
-        'echo  1. Lascia aperta questa finestra: ci vogliono 2-3 minuti.',
-        'echo  2. Quando chiede le stampanti premi INVIO per confermare.',
-        'echo  3. Alla fine deve comparire: Realtime iscrizione: ok',
-        'echo  Il computer deve restare acceso durante il servizio.',
-        'echo.',
-        'set "RISTOFLOW_PONTE_TOKEN=' + data.token + '"',
-        'powershell -NoProfile -ExecutionPolicy Bypass -Command "' + comando + '"',
-        'echo.', 'pause'].join('\r\n') + '\r\n';
-      const scarica = function () {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([cmd], { type: 'application/octet-stream' }));
-        a.download = 'Installa-ponte-Ristoflow.cmd';
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
-      };
-      scarica();
-      esitoEl.innerHTML = '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;margin-bottom:10px;">'
-        + '<div style="font-weight:700;color:#166534;margin-bottom:6px;">✅ Ponte scaricato: Installa-ponte-Ristoflow.cmd</div>'
-        + '<div style="font-size:13px;color:#334155;line-height:1.5;">1. Apri la cartella <b>Download</b> e fai <b>doppio clic</b> sul file.<br>'
-        + '2. Se Windows dice "Windows ha protetto il PC": premi <b>Ulteriori informazioni</b> e poi <b>Esegui comunque</b>.<br>'
-        + '3. Conferma le stampanti proposte con <b>Invio</b>. Fatto: il ponte resta acceso da solo.</div>'
-        + '<div style="font-size:12px;color:#64748b;margin-top:8px;">Il file contiene il codice del ponte: non mandarlo ad altri e cancellalo dopo l\'installazione.</div>'
-        + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">'
-        + '<button id="pl-riscarica" style="background:#166534;color:white;border:none;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:12px;">Scarica di nuovo</button>'
-        + '<button id="pl-procedura" style="background:#0E5A7A;color:white;border:none;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:12px;">📄 Procedura da stampare</button>'
-        + '<button id="pl-manuale" style="background:#e2e8f0;color:#334155;border:none;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:12px;">Installazione a mano (PowerShell)</button>'
-        + '</div>'
-        + '<div id="pl-manuale-box" style="display:none;margin-top:10px;">'
-        + '<div style="font-size:12px;color:#334155;">In PowerShell incolla:</div>'
-        + '<code style="display:block;background:#0f172a;color:#e2e8f0;padding:8px;border-radius:8px;font-size:11px;word-break:break-all;margin:4px 0 8px;">' + esc(comando) + '</code>'
-        + '<div style="font-size:12px;color:#334155;">e, quando lo chiede, il codice:</div>'
-        + '<code style="display:block;background:#0f172a;color:#fde68a;padding:8px;border-radius:8px;font-size:12px;word-break:break-all;margin:4px 0 0;">' + esc(data.token) + '</code>'
-        + '</div></div>';
-      wrap.querySelector('#pl-riscarica').onclick = scarica;
-      wrap.querySelector('#pl-procedura').onclick = function () { apriProceduraPonte(nomeSede(currentSedeId)); };
-      wrap.querySelector('#pl-manuale').onclick = function () { wrap.querySelector('#pl-manuale-box').style.display = 'block'; };
     };
     wrap.querySelectorAll('[data-revoca-ponte]').forEach(function (b) {
       b.onclick = async function () {
@@ -1004,14 +966,20 @@ export async function render(container) {
       + '<li>Computer <b>Windows</b> del locale, collegato alla rete delle stampanti (meglio col cavo).</li>'
       + '<li>Registratore fiscale e stampanti <b>accesi</b> e collegati alla stessa rete.</li>'
       + '<li>Il registratore deve essere già attivato dal tecnico.</li></ul>'
-      + '<h2>2. Installare il ponte</h2><ol>'
+      + '<h2>2. Installare il ponte</h2><p>Si fa dal computer del locale, non dal telefono.</p><h3>Windows</h3><ol>'
       + '<li>Dal computer del locale apri Ristoflow › Configurazione › Cassa › <b>Ponte del locale</b>.</li>'
-      + '<li>Premi <b>⬇️ Crea e scarica il ponte</b>: si scarica <b>Installa-ponte-Ristoflow.cmd</b>.</li>'
+      + '<li>Premi <b>⬇️ Installa il ponte</b>: si scarica <b>Installa-ponte-Ristoflow.cmd</b>.</li>'
       + '<li>Apri la cartella <b>Download</b> e fai <b>doppio clic</b> sul file.</li>'
       + '<li>Se compare <i>“Windows ha protetto il PC”</i>: premi <b>Ulteriori informazioni</b> e poi <b>Esegui comunque</b>.</li>'
       + '<li>Aspetta 2-3 minuti. Quando chiede le stampanti premi <b>Invio</b>.</li>'
       + '<li>Alla fine deve comparire <b>Realtime iscrizione: ok</b>. Chiudi la finestra: il ponte resta acceso da solo e riparte a ogni accensione.</li>'
       + '<li>Cancella il file scaricato: contiene il codice del ponte.</li></ol>'
+      + '<h3>Mac</h3><ol>'
+      + '<li>Dal Mac del locale apri Ristoflow › Configurazione › Cassa › <b>Ponte del locale</b> e premi <b>⬇️ Installa il ponte</b>.</li>'
+      + '<li>Premi <b>📋 Copia il comando</b>. Apri il <b>Terminale</b> (⌘ + Spazio, scrivi Terminale, Invio), incolla con ⌘ + V e premi <b>Invio</b>.</li>'
+      + '<li>Se chiede la password del Mac scrivila e premi Invio (serve solo se manca Python). Conferma le stampanti con <b>Invio</b>.</li>'
+      + '<li>Se il Mac chiede di <b>trovare dispositivi sulla rete locale</b>, premi <b>Consenti</b>.</li>'
+      + '<li>Alla fine deve comparire <b>Realtime iscrizione: ok</b>. Il Mac deve restare acceso e collegato alla corrente; un portatile con il coperchio aperto.</li></ol>'
       + '<h2>3. Collegare le stampanti</h2><ol>'
       + '<li>Nella stessa pagina premi <b>📷 Fai la foto</b> e fotografa l\'etichetta della stampante.</li>'
       + '<li>Se Tony non legge l\'indirizzo IP, fai uscire il foglio di rete e fotografalo:'

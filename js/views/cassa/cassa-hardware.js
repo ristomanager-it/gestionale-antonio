@@ -321,7 +321,8 @@ export async function emettiDocumento(doc) {
   const riga = idF ? { id: idF } : null;
 
   if (insErr || !riga) {
-    return { ok: false, simulato: false, errore: 'Scrittura coda fiscale fallita: ' + (insErr?.message || 'errore') };
+    const m = insErr?.message || 'errore';
+    return { ok: false, simulato: false, errore: /ponte del locale/i.test(m) ? m : 'Scrittura coda fiscale fallita: ' + m };
   }
 
   // Polling sull'esito scritto dall'agente sul Raspberry
@@ -341,7 +342,7 @@ export async function emettiDocumento(doc) {
       return { ok: false, simulato: false, errore: aggiornata.errore_msg || 'Errore stampa fiscale' };
     }
   }
-  return { ok: false, simulato: false, errore: 'Timeout: documento ancora in coda, controlla il Raspberry/la stampante' };
+  return { ok: false, simulato: false, errore: 'Timeout: documento ancora in coda, controlla che il computer della cassa (ponte) e il registratore siano accesi' };
 }
 
 // ============================================================================
