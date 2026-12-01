@@ -595,6 +595,54 @@ A presto 🤝</div>
     });
   }
 
+  // 1/12: l'agente vede chi si e' prenotato alla serata dal suo link.
+  // Le RLS di evento_iscrizioni mostrano a ogni agente solo le iscrizioni con il suo agente_id,
+  // che il trigger evento_applica_attribuzione scrive dal codice del link.
+  async function montaInvitatiSerata(ag) {
+    const el = document.getElementById('ag-invitati');
+    if (!el) return;
+    const { data, error } = await supa.from('evento_iscrizioni')
+      .select('nome, locale, tipo_attivita, citta, persone, telefono, stato, created_at')
+      .eq('agente_id', ag.id).order('created_at', { ascending: false });
+    if (error) { el.innerHTML = ''; return; }
+    const righe = data || [];
+    const attivi = righe.filter(r => r.stato !== 'annullato' && r.stato !== 'rifiutato');
+    const conf = attivi.filter(r => r.stato === 'confermato' || r.stato === 'presente').length;
+    const persone = attivi.reduce((s, r) => s + (Number(r.persone) || 1), 0);
+    const ST = {
+      richiesta: ['Da confermare', '#fef3c7', '#b45309'], iscritto: ['Prenotato', '#fef3c7', '#b45309'],
+      confermato: ['Confermato', '#dcfce7', '#059669'], presente: ['Presente ✓', '#dcfce7', '#059669'],
+      no_show: ['Non venuto', '#f1f5f9', '#94a3b8'], annullato: ['Annullato', '#f1f5f9', '#94a3b8'], rifiutato: ['Annullato', '#f1f5f9', '#94a3b8']
+    };
+    const wa = (r) => {
+      const c = String(r.telefono || '').replace(/\D/g, '');
+      if (c.length < 8) return '';
+      const num = c.length <= 10 ? '39' + c : c;
+      const testo = 'Ciao ' + (r.nome || '') + ', ti ricordo la serata Ristoflow di lunedì 18 gennaio a Campo Antico. Ci vediamo lì!';
+      return '<a href="https://wa.me/' + num + '?text=' + encodeURIComponent(testo) + '" target="_blank" rel="noopener" style="background:#dcfce7;color:#16a34a;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;text-decoration:none;">💬</a>';
+    };
+    const dt = (s) => { const d = new Date(s); return d.getDate() + '/' + (d.getMonth() + 1); };
+    const conto = (n, t) => '<div style="flex:1;background:#f8fafc;border-radius:10px;padding:8px;text-align:center;"><b style="display:block;font-size:20px;">' + n + '</b><span style="font-size:11px;color:#64748b;">' + t + '</span></div>';
+    const riga = (r) => {
+      const st = ST[r.stato] || [escAg(r.stato || ''), '#f1f5f9', '#64748b'];
+      const chiuso = r.stato === 'annullato' || r.stato === 'rifiutato' || r.stato === 'no_show';
+      const dett = [r.tipo_attivita, r.citta, (Number(r.persone) || 1) + ((Number(r.persone) || 1) === 1 ? ' persona' : ' persone'), 'prenotato il ' + dt(r.created_at)].filter(Boolean).map(escAg).join(' · ');
+      return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:13px;">' +
+        '<div><b>' + escAg(r.nome || '') + '</b> · ' + escAg(r.locale || '') + '<div style="color:#64748b;font-size:11px;">' + dett + '</div></div>' +
+        '<div style="display:flex;gap:6px;align-items:center;white-space:nowrap;"><span style="font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;background:' + st[1] + ';color:' + st[2] + ';">' + st[0] + '</span>' + (chiuso ? '' : wa(r)) + '</div></div>';
+    };
+    el.innerHTML =
+      '<div style="border:1px solid #e5e7eb;border-radius:10px;padding:12px;">' +
+        '<div style="font-size:13px;font-weight:800;color:#374151;margin-bottom:4px;">🎟️ I tuoi invitati alla serata del 18</div>' +
+        '<div style="font-size:12px;color:#64748b;margin-bottom:10px;">Chi si è prenotato dal tuo link. Restano tuoi anche se la sera inquadrano il QR sullo schermo.</div>' +
+        (righe.length
+          ? '<div style="display:flex;gap:8px;margin-bottom:8px;">' + conto(attivi.length, 'prenotati') + conto(conf, 'confermati') + conto(persone, 'persone in tutto') + '</div>' +
+            righe.map(riga).join('') +
+            '<div style="font-size:11px;color:#64748b;margin-top:8px;">Il tasto 💬 apre WhatsApp con il titolare per ricordargli la serata.</div>'
+          : '<div style="color:#94a3b8;font-size:13px;text-align:center;padding:12px;">Nessuno si è ancora prenotato dal tuo link. Mandalo su WhatsApp ai titolari che visiti.</div>') +
+      '</div>';
+  }
+
   // QR Fondatore personale: il link porta il codice dell'agente, la richiesta arriva legata a lui
   async function montaFondatoreAgente() {
     const box = document.getElementById('ag-fondatore');
