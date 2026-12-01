@@ -613,8 +613,8 @@ A presto 🤝</div>
     const nomeAz = {}; az.forEach(a => { nomeAz[a.id] = a.nome; });
     const dopo = (r) => {
       if (r.stato !== 'pagato') return '';
-      // 17/11: l'azienda la inserisce Ristoflow; chi la collega segna se l'agente ha presentato (3%) o venduto (10%)
-      if (r.azienda_id) return '<div style="font-size:11px;color:#64748b;">Inserita da Ristoflow · ' + (r.ruolo_agente === 'segnalatore' ? 'presentato da te: 3%' : 'venduto da te: 10%') + '</div>';
+      // 1/12: alla serata del 18 il Fondatore preso al tavolo dell'agente vale il 5% per tutti, segnalatori e venditori
+      if (r.azienda_id) return '<div style="font-size:11px;color:#64748b;">Inserita da Ristoflow · preso al tuo tavolo la sera del 18: 5%</div>';
       return '<div style="font-size:11px;color:#64748b;">Ristoflow inserisce l\'azienda del locale e te la collega.</div>';
     };
     const ST = { da_verificare: 'Da verificare', in_attesa_pagamento: 'In attesa di pagamento', pagato: 'Pagato ✓' };
