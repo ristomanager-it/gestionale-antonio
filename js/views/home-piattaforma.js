@@ -512,7 +512,7 @@ export async function render(container) {
         <div id="agenti-content"></div>
 
         <!-- Modale agente -->
-        <div id="agente-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center;padding:16px;">
+        <div id="agente-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center;padding:16px 16px calc(78px + 16px);">
           <div style="background:white;border-radius:16px;width:100%;max-width:580px;max-height:90vh;overflow-y:auto;padding:24px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
               <div style="font-size:16px;font-weight:800;" id="agente-modal-title">Nuovo agente</div>
