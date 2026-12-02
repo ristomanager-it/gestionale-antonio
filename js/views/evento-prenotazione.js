@@ -136,6 +136,8 @@ export async function render(container) {
       <a class="pr-btn pr-secondario" href="${gcal}" target="_blank" rel="noopener">📆 Aggiungi al calendario</a>
     </div>
 
+    ${annullata ? "" : cosaVedrai(d)}
+
     ${annullata ? "" : `
     <div class="pr-card pr-form">
       <h2>${inAttesa ? "Correggere la richiesta" : "Cambiare qualcosa"}</h2>
