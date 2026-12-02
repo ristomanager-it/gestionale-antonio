@@ -607,7 +607,9 @@ A presto 🤝</div>
     if (error) { el.innerHTML = ''; return; }
     const righe = data || [];
     const attivi = righe.filter(r => r.stato !== 'annullato' && r.stato !== 'rifiutato');
-    const conf = attivi.filter(r => r.stato === 'confermato' || r.stato === 'presente').length;
+    // 2/12: per l'agente conta chi ha detto che viene (pagina o WhatsApp) e chi ha letto la pagina
+    const conf = attivi.filter(r => r.presenza_ok_il || r.stato === 'presente').length;
+    const letti = attivi.filter(r => r.pagina_aperta_il).length;
     const persone = attivi.reduce((s, r) => s + (Number(r.persone) || 1), 0);
     const ST = {
       richiesta: ['Da confermare', '#fef3c7', '#b45309'], iscritto: ['Prenotato', '#fef3c7', '#b45309'],
