@@ -867,5 +867,103 @@ A presto 🤝</div>
   }
 
   // Render iniziale
-  renderAgAgenda(document.getElementById('ag-content'));
+  // 2/12: il segnalatore (non ancora venditore) vede una Home semplice: invita, invitati, agenda, link, guadagni.
+  if (agente.tipo === 'segnalatore' && !agente.abilitato_vendita) renderSegnalatore();
+  else renderAgAgenda(document.getElementById('ag-content'));
+
+  async function renderSegnalatore() {
+    const wrap = container.querySelector('.ag-wrap');
+    if (!wrap) return;
+    const hero = wrap.querySelector('.ag-hero');
+    if (hero) hero.outerHTML = '<div style="background:#023C59;border-radius:18px;padding:20px 22px;color:#fff;margin-bottom:14px;">'
+      + '<div style="font-size:22px;font-weight:800;">Ciao ' + escAg(agente.nome) + ' 👋</div>'
+      + '<div style="font-size:13px;color:#C5D6E0;margin-top:3px;">Segnalatore · ' + escAg((agente.zona || []).join(', ') || 'zona da definire') + '</div></div>';
+    const kpi = wrap.querySelector('.ag-tabs') ? wrap.querySelector('.ag-tabs').previousElementSibling : null;
+    if (kpi && kpi.classList.contains('ag-card')) kpi.style.display = 'none';
+    const tabs = wrap.querySelector('.ag-tabs'); if (tabs) tabs.style.display = 'none';
+    const GUIDA = 'https://cuhcscpvhypoaplcmtjk.supabase.co/storage/v1/object/public/assets/ristoflow/agenti/Come-iniziare-agente.pdf';
+    const MANUALE = 'https://cuhcscpvhypoaplcmtjk.supabase.co/storage/v1/object/public/assets/ristoflow/agenti/Manuale-agente-Ristoflow.pdf';
+    const { data: inv } = await supa.from('evento_inviti').select('codice').eq('agente_id', agente.id).order('created_at').limit(1);
+    const codice = inv && inv[0] ? inv[0].codice : '';
+    const linkSerata = codice ? 'https://app.ristoflow-ai.com/#/evento-serata?r=' + codice : '';
+    const box = 'background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:14px;margin-top:12px;';
+    const el = document.getElementById('ag-content');
+    el.innerHTML =
+      '<button id="sg-invita" style="display:block;width:100%;background:#16a34a;color:#fff;border:none;border-radius:16px;padding:18px;text-align:center;font-size:19px;font-weight:800;box-shadow:0 4px 14px rgba(22,163,74,.3);cursor:pointer;">➕ Ho visitato un locale<span style="display:block;font-size:13px;font-weight:500;opacity:.9;margin-top:4px;">Invita il titolare alla serata del 18</span></button>' +
+      '<div id="ag-invitati" style="margin-top:12px;"></div>' +
+      '<div style="' + box + '"><div style="font-size:15px;font-weight:800;margin-bottom:8px;">📅 La mia agenda</div><div id="sg-agenda"></div></div>' +
+      (linkSerata ? '<div style="' + box + '"><div style="font-size:15px;font-weight:800;margin-bottom:6px;">🔗 Il tuo link per la serata</div>' +
+        '<div style="font-size:13.5px;color:#475569;margin-bottom:8px;">Per chi preferisce prenotarsi da solo: chi entra da qui resta tuo.</div>' +
+        '<div style="background:#f1f5f9;border-radius:10px;padding:10px;font-size:13px;word-break:break-all;">' + escAg(linkSerata) + '</div>' +
+        '<div style="display:flex;gap:8px;margin-top:8px;"><a href="https://wa.me/?text=' + encodeURIComponent('Ti aspetto alla serata Ristoflow di lunedì 18 gennaio a Campo Antico: ' + linkSerata) + '" target="_blank" rel="noopener" style="flex:1;text-align:center;background:#25d366;color:#fff;border-radius:10px;padding:10px;font-weight:700;font-size:14px;text-decoration:none;">Manda su WhatsApp</a>' +
+        '<button id="sg-copia" style="flex:1;background:#e2e8f0;border:none;border-radius:10px;padding:10px;font-weight:700;font-size:14px;cursor:pointer;">Copia</button></div></div>' : '') +
+      '<div style="' + box + '"><div style="font-size:15px;font-weight:800;margin-bottom:6px;">💶 Quanto guadagni</div>' +
+        '<div style="font-size:14px;line-height:1.55;color:#334155;"><b>La sera del 18:</b> ogni Fondatore preso al tuo tavolo ti vale il 5%, cioè <b>100 €</b>.<br><b>Dopo la serata:</b> il 3% sui nuovi clienti che ci porti, nel primo anno.</div></div>' +
+      '<div style="text-align:center;font-size:13.5px;color:#64748b;margin-top:14px;line-height:1.7;">Hai bisogno? Chiama Antonio: <a href="tel:+393930965070" style="font-weight:700;color:#023C59;">393 096 5070</a><br>' +
+        '<a href="' + MANUALE + '" target="_blank" rel="noopener" style="color:#023C59;">📘 Manuale dell\'agente</a> · <a href="' + GUIDA + '" target="_blank" rel="noopener" style="color:#023C59;">Come iniziare</a></div>' +
+      // modulo "Ho visitato un locale"
+      '<div id="sg-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto;">' +
+        '<div style="background:#fff;border-radius:16px;width:100%;max-width:460px;padding:20px;margin:auto;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;"><div style="font-size:18px;font-weight:800;">Ho visitato un locale</div><button id="sg-chiudi" style="background:#f1f5f9;border:none;border-radius:8px;padding:6px 10px;cursor:pointer;">✕</button></div>' +
+          '<div style="font-size:13px;color:#64748b;margin-bottom:6px;">Invita il titolare alla serata del 18</div>' +
+          sgCampo('sg-nome', 'Nome del titolare', 'es. Mario', 'text') + sgCampo('sg-cognome', 'Cognome', 'es. Rossi', 'text') +
+          sgCampo('sg-tel', 'Telefono (WhatsApp)', 'es. 333 123 4567', 'tel') + sgCampo('sg-email', 'Email (se ce l\'ha)', 'es. info@trattoriadamario.it', 'email') +
+          '<label style="display:block;font-size:13px;font-weight:700;margin:12px 0 6px;">Tipo di attività</label><div id="sg-tipo" style="display:flex;flex-wrap:wrap;gap:6px;">' +
+            ['Ristorante', 'Pizzeria', 'Trattoria', 'Bar', 'Hotel', 'Catering', 'Altro'].map(function (t) { return '<button type="button" data-v="' + t + '" class="sg-chip">' + t + '</button>'; }).join('') + '</div>' +
+          sgCampo('sg-locale', 'Nome del locale', 'es. Trattoria da Mario', 'text') + sgCampo('sg-citta', 'Città', 'es. Terni', 'text') +
+          '<label style="display:block;font-size:13px;font-weight:700;margin:12px 0 6px;">Quanti verranno alla serata</label><div id="sg-pers" style="display:flex;gap:6px;">' +
+            [1, 2, 3].map(function (n) { return '<button type="button" data-v="' + n + '" class="sg-chip' + (n === 1 ? ' on' : '') + '" style="width:44px;">' + n + '</button>'; }).join('') + '</div>' +
+          '<label style="display:flex;gap:10px;align-items:flex-start;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px;margin-top:14px;font-size:13.5px;line-height:1.45;"><input type="checkbox" id="sg-sa" style="width:20px;height:20px;margin:0;">Il titolare sa che gli scrive Antonio su WhatsApp</label>' +
+          '<button id="sg-salva" style="display:block;width:100%;margin-top:14px;background:#16a34a;color:#fff;border:none;border-radius:14px;padding:15px;font-size:17px;font-weight:800;cursor:pointer;">Invita alla serata</button>' +
+          '<div id="sg-esito" style="font-size:13.5px;margin-top:10px;line-height:1.5;"></div>' +
+        '</div></div>' +
+      '<style>.sg-chip{border:1.5px solid #d6dbe1;border-radius:999px;padding:8px 13px;font-size:14px;background:#fff;cursor:pointer;}.sg-chip.on{background:#023C59;border-color:#023C59;color:#fff;}</style>';
+
+    // agenda: la stessa dei venditori, senza il tasto "registra visita" dei lead
+    const elAg = document.getElementById('sg-agenda');
+    renderAgAgenda(elAg);
+    elAg.querySelectorAll('button[onclick^="agApriModaleLead"]').forEach(function (b) { if (b.parentElement) b.parentElement.remove(); });
+    montaInvitatiSerata(agente);
+
+    const cp = document.getElementById('sg-copia');
+    if (cp) cp.onclick = async function () { try { await navigator.clipboard.writeText(linkSerata); cp.textContent = 'Copiato ✓'; } catch (e) {} };
+    const modal = document.getElementById('sg-modal');
+    document.getElementById('sg-invita').onclick = function () { modal.style.display = 'flex'; };
+    document.getElementById('sg-chiudi').onclick = function () { modal.style.display = 'none'; };
+    ['sg-tipo', 'sg-pers'].forEach(function (id) {
+      const g = document.getElementById(id);
+      g.querySelectorAll('.sg-chip').forEach(function (b) { b.onclick = function () { g.querySelectorAll('.sg-chip').forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); }; });
+    });
+    document.getElementById('sg-salva').onclick = async function () {
+      const v = function (id) { return (document.getElementById(id).value || '').trim(); };
+      const esito = document.getElementById('sg-esito');
+      const tipo = document.querySelector('#sg-tipo .sg-chip.on');
+      const pers = document.querySelector('#sg-pers .sg-chip.on');
+      const tel = v('sg-tel').replace(/[^\d+]/g, '');
+      const manca = [];
+      if (!v('sg-nome')) manca.push('nome'); if (!v('sg-cognome')) manca.push('cognome');
+      if (tel.replace(/\D/g, '').length < 9) manca.push('telefono'); if (!tipo) manca.push('tipo di attività');
+      if (!v('sg-locale')) manca.push('nome del locale'); if (!v('sg-citta')) manca.push('città');
+      if (manca.length) { esito.style.color = '#b91c1c'; esito.textContent = 'Manca: ' + manca.join(', ') + '.'; return; }
+      if (!document.getElementById('sg-sa').checked) { esito.style.color = '#b91c1c'; esito.textContent = 'Spunta che il titolare sa che gli scrive Antonio: senza, il messaggio arriverebbe a uno sconosciuto.'; return; }
+      const btn = document.getElementById('sg-salva'); btn.disabled = true; btn.textContent = 'Invio…';
+      const { error } = await supa.from('evento_iscrizioni').insert({
+        evento_slug: 'serata-23-settembre-2026', nome: v('sg-nome') + ' ' + v('sg-cognome'), telefono: tel,
+        email: v('sg-email') || null, tipo_attivita: tipo.dataset.v, locale: v('sg-locale'), citta: v('sg-citta'),
+        persone: Number(pers ? pers.dataset.v : 1), invito_codice: codice || null, fonte: 'visita_agente'
+      });
+      btn.disabled = false; btn.textContent = 'Invita alla serata';
+      if (error) { esito.style.color = '#b91c1c'; esito.textContent = 'Non è andata: ' + (error.message || 'riprova') + '. Se continua, chiama Antonio.'; return; }
+      esito.style.color = '#059669';
+      esito.textContent = 'Fatto ✓ Al titolare arriva ora il messaggio di Ristoflow con il suo posto per il 18. Lo trovi tra i tuoi invitati.';
+      ['sg-nome', 'sg-cognome', 'sg-tel', 'sg-email', 'sg-locale', 'sg-citta'].forEach(function (id) { document.getElementById(id).value = ''; });
+      document.getElementById('sg-sa').checked = false;
+      montaInvitatiSerata(agente);
+      setTimeout(function () { modal.style.display = 'none'; esito.textContent = ''; }, 2500);
+    };
+  }
+  function sgCampo(id, etichetta, esempio, tipo) {
+    return '<label for="' + id + '" style="display:block;font-size:13px;font-weight:700;margin:12px 0 5px;">' + etichetta + '</label>' +
+      '<input id="' + id + '" type="' + tipo + '" placeholder="' + esempio + '" style="width:100%;box-sizing:border-box;border:1.5px solid #d6dbe1;border-radius:10px;padding:12px;font-size:16px;">';
+  }
 }
