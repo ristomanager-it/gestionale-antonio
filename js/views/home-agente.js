@@ -641,7 +641,7 @@ A presto 🤝</div>
         '<div style="font-size:13px;font-weight:800;color:#374151;margin-bottom:4px;">🎟️ I tuoi invitati alla serata del 18</div>' +
         '<div style="font-size:12px;color:#64748b;margin-bottom:10px;">Chi hai invitato tu o si è prenotato dal tuo link: restano tuoi anche se la sera inquadrano il QR sullo schermo.</div>' +
         (righe.length
-          ? '<div style="display:flex;gap:8px;margin-bottom:8px;">' + conto(attivi.length, 'prenotati') + conto(conf, 'confermati') + conto(persone, 'persone in tutto') + '</div>' +
+          ? '<div style="display:flex;gap:8px;margin-bottom:8px;">' + conto(attivi.length, 'invitati') + conto(letti, 'hanno letto') + conto(conf, 'vengono') + '</div>' +
             righe.map(riga).join('') +
             '<div style="font-size:11px;color:#64748b;margin-top:8px;">Il tasto 💬 apre WhatsApp con il titolare per ricordargli la serata.</div>'
           : '<div style="color:#94a3b8;font-size:13px;text-align:center;padding:12px;">Nessuno si è ancora prenotato dal tuo link. Mandalo su WhatsApp ai titolari che visiti.</div>') +
