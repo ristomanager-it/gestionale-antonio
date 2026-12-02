@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Come iniziare · Agenti Ristoflow</title>
+<style>body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;background:#023C59;color:#fff;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}a{color:#F1B302;font-weight:700}</style>
+</head><body>
+<div><p style="font-size:20px;font-weight:800;margin:0 0 10px">Ristoflow · Agenti</p><p>Apro la guida "Come iniziare"…</p><p><a id="vai" href="https://cuhcscpvhypoaplcmtjk.supabase.co/storage/v1/object/public/assets/ristoflow/agenti/Come-iniziare-agente.pdf">Se non si apre, tocca qui</a></p></div>
+<script>
+(function(){
+  // 2/12: link corto per la guida degli agenti (app.ristoflow-ai.com/agenti), da mandare su WhatsApp
+  var GUIDA = document.getElementById("vai").href;
+  var A = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1aGNzY3B2aHlwb2FwbGNtdGprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM4MjY4MjgsImV4cCI6MjA3OTQwMjgyOH0.q9zAs0oh8F1-whtORHBIORF5jIn1NTS3LvSMWleP0a0";
+  // contatore visite: solo pagina e provenienza, nessun dato personale
+  try {
+    var ses = null;
+    try { ses = sessionStorage.getItem("rf_ses"); if (!ses) { ses = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem("rf_ses", ses); } } catch (e) {}
+    fetch("https://cuhcscpvhypoaplcmtjk.supabase.co/rest/v1/page_analytics", { method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json", "apikey": A, "Authorization": "Bearer " + A, "Prefer": "return=minimal" },
+      body: JSON.stringify({ azienda_id: "a43d41b5-f4ac-494f-8144-6574347a754f", pagina: "agenti-guida", pagina_id: "a43d41b5-f4ac-494f-8144-6574347a754f",
+        tipo: "view", elemento: "sito_pagina", referrer: document.referrer ? document.referrer.slice(0, 250) : null, utm_source: "whatsapp", utm_campaign: "agenti",
+        device: /Mobi|Android/i.test(navigator.userAgent) ? "mobile" : "desktop", session_id: ses }) }).catch(function(){});
+  } catch (e) {}
+  setTimeout(function(){ location.replace(GUIDA); }, 400);
+})();
+</script>
+</body></html>
