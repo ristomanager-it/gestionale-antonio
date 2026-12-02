@@ -21,7 +21,7 @@ container.innerHTML=`
         font-weight:700;font-size:0.95rem;cursor:pointer;
         color:#0E5A7A;border-bottom:2px solid #0E5A7A;margin-bottom:-2px;
       ">Accedi</button>
-      <button id="tab-register" style="
+      <button id="tab-register" style="display:none;
         flex:1;padding:10px;border:none;background:none;
         font-weight:700;font-size:0.95rem;cursor:pointer;
         color:#9ca3af;border-bottom:2px solid transparent;margin-bottom:-2px;
