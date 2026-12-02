@@ -460,7 +460,8 @@ export async function render(container) {
               </td>
               <td>${r.persone}</td>
               <td>${esc(r.invitato_da || r.canale || "diretto")}</td>
-              <td>${badge(r.stato)}</td>
+              <td>${badge(r.stato)}
+                <div style="font-size:11px;margin-top:3px;line-height:1.5;">${r.esito === "non_interessato" && r.stato === "annullato" ? '<span style="color:#b91c1c;">✕ posto liberato</span>' : (r.pagina_aperta_il ? '<span style="color:#0369a1;">👁 ha letto' + (r.pagina_aperture > 1 ? ' (' + r.pagina_aperture + ')' : '') + '</span>' : '<span style="color:#94a3b8;">pagina non aperta</span>')}${r.presenza_ok_il ? '<br><span style="color:#15803d;">✓ viene</span>' : ''}</div></td>
               <td>
                 <select class="ev-esito" data-id="${r.id}" style="border:1px solid #d1d5db;border-radius:6px;padding:3px;font-size:12px;">
                   <option value="">—</option>
