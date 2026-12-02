@@ -631,7 +631,7 @@ A presto 🤝</div>
       const segnali = r.esito === 'non_interessato' ? '<span style="color:#b91c1c;">✕ Ha liberato il posto: non fa per lui</span>'
         : [r.pagina_aperta_il ? '👁 Ha letto la pagina' : '<span style="color:#94a3b8;">Pagina non ancora aperta</span>', r.presenza_ok_il ? '<span style="color:#059669;">✓ Ha confermato che viene</span>' : ''].filter(Boolean).join(' · ');
       return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:13px;">' +
-        '<div><b>' + escAg(r.nome || '') + '</b> · ' + escAg(r.locale || '') + '<div style="color:#64748b;font-size:11px;">' + dett + '</div></div>' +
+        '<div><b>' + escAg(r.nome || '') + '</b> · ' + escAg(r.locale || '') + '<div style="color:#64748b;font-size:11px;">' + dett + '</div><div style="font-size:11px;margin-top:2px;">' + segnali + '</div></div>' +
         '<div style="display:flex;gap:6px;align-items:center;white-space:nowrap;"><span style="font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;background:' + st[1] + ';color:' + st[2] + ';">' + st[0] + '</span>' + (chiuso ? '' : wa(r)) + '</div></div>';
     };
     el.innerHTML =
