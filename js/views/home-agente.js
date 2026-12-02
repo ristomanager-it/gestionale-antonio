@@ -627,6 +627,9 @@ A presto 🤝</div>
       const st = ST[r.stato] || [escAg(r.stato || ''), '#f1f5f9', '#64748b'];
       const chiuso = r.stato === 'annullato' || r.stato === 'rifiutato' || r.stato === 'no_show';
       const dett = [r.tipo_attivita, r.citta, (Number(r.persone) || 1) + ((Number(r.persone) || 1) === 1 ? ' persona' : ' persone'), 'prenotato il ' + dt(r.created_at)].filter(Boolean).map(escAg).join(' · ');
+      // 2/12: i segnali della pagina di prenotazione — ha letto, ha confermato, ha liberato il posto
+      const segnali = r.esito === 'non_interessato' ? '<span style="color:#b91c1c;">✕ Ha liberato il posto: non fa per lui</span>'
+        : [r.pagina_aperta_il ? '👁 Ha letto la pagina' : '<span style="color:#94a3b8;">Pagina non ancora aperta</span>', r.presenza_ok_il ? '<span style="color:#059669;">✓ Ha confermato che viene</span>' : ''].filter(Boolean).join(' · ');
       return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:13px;">' +
         '<div><b>' + escAg(r.nome || '') + '</b> · ' + escAg(r.locale || '') + '<div style="color:#64748b;font-size:11px;">' + dett + '</div></div>' +
         '<div style="display:flex;gap:6px;align-items:center;white-space:nowrap;"><span style="font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;background:' + st[1] + ';color:' + st[2] + ';">' + st[0] + '</span>' + (chiuso ? '' : wa(r)) + '</div></div>';
