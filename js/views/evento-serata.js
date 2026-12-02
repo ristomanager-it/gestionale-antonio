@@ -179,7 +179,7 @@ export async function render(container) {
       ${daParte}
 
       <p class="ev-chisono">Sono <b>Antonio Carullo</b>, ristoratore come voi.
-      Mi sono fatto costruire lo strumento che cercavo e non trovavo: ${esc(ap.risposta)}</p>
+      Ristoflow è nato dai problemi delle mie cucine: ${esc(ap.risposta)}</p>
 
       <div class="ev-posti ${chiuso || liberi === 0 ? "pieno" : ""}" id="ev-posti-box">
         <div class="num">${chiuso || liberi === 0 ? "Tavoli al completo" : "Il " + ggEv + " lo mettiamo sul tavolo<br>e lo guardiamo insieme."}</div>
