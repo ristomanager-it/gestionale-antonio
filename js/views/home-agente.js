@@ -639,7 +639,7 @@ A presto 🤝</div>
     el.innerHTML =
       '<div style="border:1px solid #e5e7eb;border-radius:10px;padding:12px;">' +
         '<div style="font-size:13px;font-weight:800;color:#374151;margin-bottom:4px;">🎟️ I tuoi invitati alla serata del 18</div>' +
-        '<div style="font-size:12px;color:#64748b;margin-bottom:10px;">Chi si è prenotato dal tuo link. Restano tuoi anche se la sera inquadrano il QR sullo schermo.</div>' +
+        '<div style="font-size:12px;color:#64748b;margin-bottom:10px;">Chi hai invitato tu o si è prenotato dal tuo link: restano tuoi anche se la sera inquadrano il QR sullo schermo.</div>' +
         (righe.length
           ? '<div style="display:flex;gap:8px;margin-bottom:8px;">' + conto(attivi.length, 'prenotati') + conto(conf, 'confermati') + conto(persone, 'persone in tutto') + '</div>' +
             righe.map(riga).join('') +
