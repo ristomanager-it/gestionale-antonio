@@ -47,6 +47,26 @@ export async function render(container) {
       .pr-annullata{background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;border-radius:12px;
         padding:14px 16px;font-size:16px;margin-bottom:16px;}
       .pr-foot{text-align:center;margin-top:36px;font-size:12.5px;color:var(--muto);line-height:1.9;}
+      .pr-cv-tit{font-family:Georgia,serif;font-size:25px;color:var(--navy);margin:30px 0 14px;text-align:center;}
+      .pr-sl{background:#023C59;color:#fff;border-radius:18px;overflow:hidden;margin-bottom:14px;}
+      .pr-sl .t{padding:20px 20px 16px;}
+      .pr-sl .ey{font-size:11.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#F1B302;margin-bottom:8px;}
+      .pr-sl h3{font-family:Georgia,serif;font-size:25px;line-height:1.15;margin:0 0 8px;color:#fff;}
+      .pr-sl p{font-size:15.5px;line-height:1.5;margin:0;color:#D6E4EC;}
+      .pr-sl img{display:block;width:100%;}
+      .pr-sl .scr{background:#0b4d70;padding:16px 16px 0;text-align:center;position:relative;}
+      .pr-sl .scr img{width:78%;height:170px;object-fit:cover;object-position:top;margin:0 auto;border-radius:14px 14px 0 0;}
+      .pr-sl .due{display:flex;gap:10px;background:#0b4d70;padding:16px 12px 0;position:relative;}
+      .pr-sl .due img{width:50%;height:150px;object-fit:cover;object-position:top;border-radius:12px 12px 0 0;}
+      .pr-sl .scr:after,.pr-sl .due:after{content:"";position:absolute;left:0;right:0;bottom:0;height:70%;background:linear-gradient(rgba(11,77,112,0),#0b4d70 85%);}
+      .pr-sl .chi{display:flex;gap:14px;align-items:center;padding:20px;}
+      .pr-sl .chi img{flex:0 0 96px;width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #F1B302;}
+      .pr-sl .luoghi{display:flex;flex-wrap:wrap;gap:6px;padding:0 20px 18px;}
+      .pr-sl .luoghi span{background:rgba(255,255,255,.12);border-radius:999px;padding:4px 10px;font-size:12.5px;}
+      .pr-sl.chiaro{background:#fff;border:1px solid var(--riga);}
+      .pr-sl.chiaro .ey{color:var(--arancio);} .pr-sl.chiaro h3{color:var(--navy);} .pr-sl.chiaro p{color:#3D4C55;}
+      .pr-verde{background:#348127;color:#fff;}
+      .pr-ok{background:#F3F8EF;border:1px solid #CFE4C2;color:#2F6B1E;border-radius:12px;padding:14px;text-align:center;font-weight:700;font-size:16px;}
     </style>
     <div class="pr-page"><div class="pr-in">
       <div class="pr-marchio"><img src="assets/ristoflow-logo.png" alt="Ristoflow.AI"></div>
