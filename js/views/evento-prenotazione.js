@@ -94,6 +94,8 @@ export async function render(container) {
   }
 
   const ev = d.evento || {};
+  // 2/12: conta le aperture della pagina (segnale per noi e per l'agente); una volta per caricamento
+  if (!window.__prVista) { window.__prVista = true; supabase.rpc("evento_prenotazione_vista", { p_token: token }).then(() => {}, () => {}); }
   const dt = ev.data_ora ? new Date(ev.data_ora) : null;
   const giorno = dt ? dt.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "";
   const ora = dt ? dt.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : "";
