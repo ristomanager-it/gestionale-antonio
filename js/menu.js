@@ -1,4 +1,4 @@
-import { appAttiva } from "./app-profili.js?v=4";
+import { appAttiva } from "./app-profili.js?v=5";
 
 export function initMenu() {
 
@@ -442,6 +442,7 @@ export function initMenu() {
       items: [
         { label: "🪑 Comande",           route: "bo-comande"         },
         { label: "📅 Prenotazioni",      route: "prenotazioni"       },
+        { label: "📦 Preordini",         route: "preordini"          },
         { label: "🖨 Menu da tavolo",    route: "menu-tavolo"        },
         { label: "📋 Mansionario Sala",  route: "mansionario-sala"   },
         { label: "🗺️ Mappa Sala",       route: "sala"               },
