@@ -1,6 +1,6 @@
 import { supabase } from "./supabaseClient.js";
-import { initMenu } from "./menu.js?v=91";
-import { appAttiva, rotteApp, avviaPallino, avviaControlloBlocco } from "./app-profili.js?v=4";
+import { initMenu } from "./menu.js?v=92";
+import { appAttiva, rotteApp, avviaPallino, avviaControlloBlocco } from "./app-profili.js?v=5";
 window.initMenu = initMenu;
 
 /* =========================================================
@@ -8,7 +8,7 @@ window.initMenu = initMenu;
    Bumpare APP_V a ogni deploy: tutti i moduli vengono
    riscaricati subito dai browser, senza aspettare la cache.
 ========================================================= */
-const APP_V = "20261202-8";
+const APP_V = "20261202-9";
 window.APP_V = APP_V;
 
 // ── AGGIORNAMENTO AUTOMATICO ──
@@ -223,6 +223,7 @@ const routes = {
   "scadenze": () => imp("./views/scadenze.js"),
   "scheda-evento": () => imp("./views/scheda-evento.js"),
   "richieste-sito": () => imp("./views/richieste-sito.js"),
+  "preordini": () => imp("./views/preordini.js"),
   "menu-tipo": () => imp("./views/menu-tipo.js"),
   "preventivo-online": () => imp("./views/preventivo-online.js"),
   "foto-preventivo": () => imp("./views/foto-preventivo.js"),
@@ -1011,6 +1012,7 @@ function hasPermission(area) {
 
       // Prenotazioni
       "prenotazioni",
+      "preordini",
       "prenotazioni-dettaglio",
 
       // HR personale: solo le SUE cose, non i costi ne' le buste degli altri
