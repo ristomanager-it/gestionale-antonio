@@ -267,6 +267,16 @@ function mostraAvvisoStampa(testo) {
   document.body.appendChild(box);
 }
 
+/* Rotolo attualmente impostato: quello salvato sulla stampante, altrimenti quello di questo dispositivo. */
+export async function formatoEtichettaAttuale() {
+  const st = await stampanteEtichette();
+  let locale = {};
+  try { locale = JSON.parse(localStorage.getItem("rf_brother_formato") || "{}"); } catch (e) { locale = {}; }
+  const id = (st && st.etichetta_formato) || locale.id || "62red";
+  const lung = (st && st.etichetta_lunghezza_mm) || locale.lunghezza || 40;
+  return { stampante: st, formato: misureEtichetta(id, lung), salvatoSu: st && st.etichetta_formato ? "stampante" : (locale.id ? "dispositivo" : "nessuno") };
+}
+
 /* Prima di stampare: quale rotolo c'e' nella Brother e quanto lunga tagliare l'etichetta.
    La scelta resta salvata sulla stampante (per admin e manager) e su questo dispositivo.
    Ritorna le misure da passare a inviaEtichetteLotto, oppure null se si annulla. */
@@ -281,21 +291,22 @@ export async function scegliFormatoEtichetta(opzioni = {}) {
     return misureEtichetta(idIniz, lungIniz);
   }
 
+  const soloSalva = Boolean(opzioni.salva);
   return new Promise((resolve) => {
     const bg = document.createElement("div");
     bg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;";
-    const opzioni = Object.entries(FORMATI_ETICHETTA)
+    const opzHtml = Object.entries(FORMATI_ETICHETTA)
       .map(([id, f]) => '<option value="' + id + '"' + (id === idIniz ? " selected" : "") + ">" + f.nome + "</option>").join("");
     bg.innerHTML =
       '<div class="view" style="width:min(460px,100%);border-radius:14px;padding:16px;">' +
         '<h3 style="margin:0 0 6px;">🏷 Misura etichetta Brother</h3>' +
         '<div class="form-help">Scegli il rotolo montato nella stampante. Resta salvato per le prossime stampe.</div>' +
-        '<div class="form-group" style="margin-top:12px;"><label>Rotolo</label><select id="et-fmt" class="input">' + opzioni + "</select></div>" +
+        '<div class="form-group" style="margin-top:12px;"><label>Rotolo</label><select id="et-fmt" class="input">' + opzHtml + "</select></div>" +
         '<div class="form-group" id="et-lung-box"><label>Lunghezza etichetta (mm)</label>' +
           '<input id="et-lung" class="input" type="number" min="25" max="200" step="1" inputmode="numeric" value="' + lungIniz + '" /></div>' +
         '<div id="et-descr" class="form-help" style="font-weight:600;"></div>' +
         '<div class="form-actions" style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">' +
-          '<button type="button" id="et-ok" class="app-button">🖨️ Stampa</button>' +
+          '<button type="button" id="et-ok" class="app-button">' + (soloSalva ? "💾 Salva" : "🖨️ Stampa") + '</button>' +
           '<button type="button" id="et-no" class="app-button gray">Annulla</button>' +
         "</div>" +
       "</div>";

@@ -636,7 +636,7 @@ export async function mostraEtichette(elenco, opzioni = {}) {
   const sheet = document.createElement("div");
   sheet.className = "at-sheet";
   sheet.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><h3>🏷 ${elenco.length === 1 ? "Etichetta pronta" : elenco.length + " etichette pronte"}</h3><button class="at-btn sec" id="e-chiudi" style="padding:8px 14px;">✕</button></div>
-    <p style="margin:0 0 6px;font-size:13.5px;color:#475569;">Tocca <b>Stampa</b> e scegli l'app <b>Brother iPrint&amp;Label</b>: l'etichetta esce sul rotolo da 62 mm.</p>
+    <p style="margin:0 0 6px;font-size:13.5px;color:#475569;">Tocca <b>Stampa</b> e scegli l'app <b>Brother iPrint&amp;Label</b>: l'etichetta esce sul rotolo montato (l'app la adatta alla larghezza).</p>
     <div id="e-lista"><p style="color:#64748b;">Preparo…</p></div>
     <div class="at-row"><button class="at-btn ok" id="e-stampa">🖨 Stampa</button><button class="at-btn sec" id="e-scarica">⬇️ Salva immagine</button>${opzioni.nuova ? `<button class="at-btn sec" id="e-altra">➕ Un'altra scatola</button>` : ""}</div>`;
   document.body.appendChild(sheet); document.body.style.overflow = "hidden";

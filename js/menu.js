@@ -486,6 +486,7 @@ export function initMenu() {
           { label: "📅 Giorni di lavorazione", route: "giorni-lavorazione" },
           { label: "🏭 Per le sedi",         route: "cc-sedi"           },
           { label: "📒 Registro lotti",      route: "registro-lotti"    },
+          { label: "🏷 Rotolo etichette",    route: "rotolo-etichette"  },
           { label: "📷 Lotti in arrivo",     route: "lotti-fornitore"   },
           { label: "🔪 Sezionatura",         route: "sezionatura"       },
           { label: "⏰ Scadenze",            route: "scadenze"          },

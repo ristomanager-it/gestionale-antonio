@@ -2,7 +2,7 @@
 // (mezzo pomodoro, una salsa avanzata, un trancio di pesce). Si scrive cosa è,
 // si sceglie la conservazione e i giorni, si firma col PIN: esce dalla Brother
 // con un codice (V-AAMMGG-HHMM), la scadenza e il nome di chi l'ha fatta.
-import { inviaEtichetteLotto, scegliFormatoEtichetta } from "../modules/produzione/etichette-lotto.js?v=20261021b";
+import { inviaEtichetteLotto, scegliFormatoEtichetta } from "../modules/produzione/etichette-lotto.js?v=20261202r";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CONSERVAZIONI = [
@@ -54,7 +54,7 @@ export async function apriEtichettaVeloce(pre = {}) {
   const st = "width:100%;font-size:16px;padding:11px;border:1.5px solid #e2e8f0;border-radius:10px;";
   ov.innerHTML = `
     <div style="background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;">
-      <div style="font-size:17px;font-weight:800;">🏷 Etichetta veloce</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div style="font-size:17px;font-weight:800;">🏷 Etichetta veloce</div><button type="button" id="ev-rotolo" style="border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;">⚙️ Rotolo</button></div>
       <div style="font-size:12.5px;color:#64748b;margin:4px 0 12px;">Per conservare al volo qualcosa che non ha una ricetta: scrivi cos'è, scegli come lo conservi, firma.</div>
       <label style="font-size:12px;font-weight:700;">Cos'è</label>
       <input id="ev-cosa" autocomplete="off" placeholder="Es: mezzo pomodoro cuore di bue — o cerca un prodotto" style="${st}margin-bottom:4px;">
@@ -103,6 +103,7 @@ export async function apriEtichettaVeloce(pre = {}) {
         <button type="button" data-si style="flex:2;border:0;border-radius:12px;padding:13px;background:#0E5A7A;color:#fff;font-weight:800;">Stampa 🏷</button>
       </div>
     </div>`;
+  ov.querySelector("#ev-rotolo")?.addEventListener("click", () => scegliFormatoEtichetta({ chiedi: true, salva: true }));
   document.body.appendChild(ov);
 
   let cons = -1;   // la conservazione si sceglie sempre: nessuna e' gia' selezionata

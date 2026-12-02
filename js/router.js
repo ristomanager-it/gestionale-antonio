@@ -8,7 +8,7 @@ window.initMenu = initMenu;
    Bumpare APP_V a ogni deploy: tutti i moduli vengono
    riscaricati subito dai browser, senza aspettare la cache.
 ========================================================= */
-const APP_V = "20261202-7";
+const APP_V = "20261202-8";
 window.APP_V = APP_V;
 
 // ── AGGIORNAMENTO AUTOMATICO ──
@@ -216,6 +216,7 @@ const routes = {
   "briefing-servizio": () => imp("./views/briefing-servizio.js"),
   "produzioni-aperte": () => imp("./views/produzioni-aperte.js"),
   "registro-lotti": () => imp("./views/registro-lotti.js"),
+  "rotolo-etichette": () => imp("./views/rotolo-etichette.js"),
   "lotti-fornitore": () => imp("./views/lotti-fornitore.js"),
   // Sezionatura: dai pezzi di carne ai tagli, con rese attese e reali e costo vero di ogni taglio
   sezionatura: () => imp("./views/sezionatura.js"),
@@ -985,6 +986,7 @@ function hasPermission(area) {
       "produzioni-storico",
       "briefing-servizio",
       "registro-lotti",
+      "rotolo-etichette",
       "lotti-fornitore",
       "sezionatura",
       "scadenze",

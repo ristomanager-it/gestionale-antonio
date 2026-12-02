@@ -2,7 +2,7 @@
 import { createPageLayout, createCard } from "../utils/pageLayout.js";
 import { apriGuidaPreparazioni } from "./guida-preparazioni.js";
 import { getStampanteEtichette, stampaEtichetteEpos } from "../modules/produzione/epos-etichette.js";
-import { inviaEtichetteLotto, scegliFormatoEtichetta, misureEtichetta, disegnaEtichetta, FORMATI_ETICHETTA, stampanteEtichette as stampanteEtichetteBrother } from "../modules/produzione/etichette-lotto.js?v=20261021b";
+import { inviaEtichetteLotto, scegliFormatoEtichetta, misureEtichetta, disegnaEtichetta, FORMATI_ETICHETTA, stampanteEtichette as stampanteEtichetteBrother } from "../modules/produzione/etichette-lotto.js?v=20261202r";
 
 /*
   PRODUZIONE (flusso industriale)
@@ -2615,7 +2615,7 @@ function bindEvents() {
 
   document.getElementById("btn-print-lotto")?.addEventListener("click", stampaEtichetteConfezioni);
   document.getElementById("btn-print-etichettatrice")?.addEventListener("click", stampaEtichetteSuEtichettatrice);
-  document.getElementById("btn-rotolo")?.addEventListener("click", () => scegliFormatoEtichetta({ chiedi: true }));
+  document.getElementById("btn-rotolo")?.addEventListener("click", () => scegliFormatoEtichetta({ chiedi: true, salva: true }));
   document.getElementById("btn-print-coprodotti")?.addEventListener("click", stampaEtichetteCoprodotti);
   document.getElementById("btn-print-haccp")?.addEventListener("click", stampaRegistroHaccp);
 }

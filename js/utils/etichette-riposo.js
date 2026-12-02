@@ -1,6 +1,6 @@
 // js/utils/etichette-riposo.js
 // 🖨 STAMPA FASE dentro la scheda di ogni fase di riposo (rigenero, biga, lievitazione, marinatura,
-// raffreddamento...). Etichetta per il contenitore su rotolo da 62 mm: cos'e', lotto, inizio, A CHE ORA fare
+// raffreddamento...). Etichetta per il contenitore sul rotolo montato (62, 50, 38 mm…): cos'e', lotto, inizio, A CHE ORA fare
 // la fase dopo e quale. L'inizio e' la firma della fase (o della fase prima, o adesso). La schermata delle
 // fasi si ridisegna spesso: un osservatore rimette il pulsante nelle fasi ogni volta.
 const sb = () => window.supabaseClient || window.supabase;
@@ -110,9 +110,9 @@ export function montaRiposi(vecchiaCard, { lotto }) {
     try {
       // come le etichette dei lotti: immagine alla risoluzione della Brother, in coda al Raspberry
       const et = await import("../modules/produzione/etichette-lotto.js?v=" + (window.APP_V || ""));
-      const st = await et.stampanteEtichette();
-      // rotolo da 62 mm (continuo o pretagliato da 62); qualsiasi altra misura salvata -> 62 continuo
-      const id = st?.etichetta_formato && et.FORMATI_ETICHETTA[st.etichetta_formato] ? st.etichetta_formato : "62";
+      // rotolo impostato nell'app (Produzione › Rotolo etichette): stampante, poi questo dispositivo, poi 62 mm
+      const { stampante: st, formato: attuale } = await et.formatoEtichettaAttuale();
+      const id = attuale.id;
       const base = et.FORMATI_ETICHETTA[id];
       const png = disegna(d, f, dopo, p, base.w, base.continuo ? null : base.h);
       if (!png) { alert("Sul rotolo montato l'etichetta non entra: accorcia i testi oppure monta un rotolo continuo."); return; }

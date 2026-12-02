@@ -1,4 +1,4 @@
-import { inviaEtichetteLotto, scegliFormatoEtichetta } from "../modules/produzione/etichette-lotto.js?v=20261021b";
+import { inviaEtichetteLotto, scegliFormatoEtichetta } from "../modules/produzione/etichette-lotto.js?v=20261202r";
 /* =========================================================
    REGISTRO LOTTI — storico produzioni (sola lettura)
    Tutti i lotti (aperta/firmato/chiuso/...) con filtri e dettaglio HACCP
@@ -19,7 +19,7 @@ export async function render(app) {
   const azienda = window.state?.azienda;
   app.innerHTML = `
     <div style="max-width:1100px;margin:0 auto;padding:16px;">
-      <h1 style="margin:0 0 4px;font-size:22px;">📒 Registro lotti</h1>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><h1 style="margin:0 0 4px;font-size:22px;">📒 Registro lotti</h1><button type="button" class="app-button gray small" title="Cambia il rotolo della Brother" onclick="import('./js/modules/produzione/etichette-lotto.js?v=20261202r').then(m=>m.scegliFormatoEtichetta({ chiedi: true, salva: true }))">⚙️ Rotolo</button></div>
       <div style="color:#64748b;font-size:13px;margin-bottom:16px;">${escapeHtml(azienda?.nome || "")} — storico delle produzioni</div>
 
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:end;">
@@ -507,7 +507,7 @@ async function stampaEtichette({ etichetta, produttore, info, peso, quante }) {
   ov.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:9999;overflow-y:auto;padding:16px;box-sizing:border-box;font-family:Arial,sans-serif;";
   ov.innerHTML = '<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden;">'
     + '<div style="background:#0E5A7A;color:#fff;padding:12px 14px;font-size:13px;line-height:1.45;"><b>Nessuna etichettatrice collegata a Ristoflow.</b><br>'
-    + 'Tieni premuta l\'immagine › Condividi › Brother iPrint&amp;Label, rotolo 62 mm continuo. Copie: ' + quante + '.</div>'
+    + 'Tieni premuta l\'immagine › Condividi › Brother iPrint&amp;Label, ' + formato.larghezzaMm + ' mm continuo. Copie: ' + quante + '.</div>'
     + '<img src="' + png + '" alt="Etichetta" style="display:block;width:100%;border-bottom:1px solid #e2e8f0;">'
     + '<div style="padding:12px;text-align:right;"><button type="button" style="border:0;border-radius:8px;padding:10px 16px;font-weight:700;background:#f1f5f9;cursor:pointer;">Chiudi</button></div></div>';
   ov.querySelector("button").onclick = () => ov.remove();
