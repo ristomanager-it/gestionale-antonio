@@ -74,7 +74,9 @@ async function redirectPostLogin(user){
   const relazione = await loadRelazione(user.id);
 
   if(!relazione){
-    window.location.hash = "#/login";
+    // 2/12: l'agente non ha un'azienda: dopo aver creato la password va dritto alla sua Home, non al login
+    const { data: agente } = await supabase.from("agenti").select("id").eq("user_id", user.id).eq("stato", "attivo").maybeSingle();
+    window.location.hash = agente ? "#/home-agente" : "#/login";
     return;
   }
 
