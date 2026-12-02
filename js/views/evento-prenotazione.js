@@ -183,6 +183,67 @@ export async function render(container) {
     if (error || !data || !data.ok) return mostra("Non è andata, riprova o scrivici.", false);
     render(container);
   });
+
+  const btnCiSaro = document.getElementById("pr-cisaro");
+  if (btnCiSaro) btnCiSaro.addEventListener("click", async () => {
+    btnCiSaro.disabled = true;
+    const { data, error } = await supabase.rpc("evento_prenotazione_ci_saro", { p_token: token });
+    if (error || !data || !data.ok) { btnCiSaro.disabled = false; return; }
+    render(container);
+  });
+  const btnNo = document.getElementById("pr-noninteressa");
+  if (btnNo) btnNo.addEventListener("click", async () => {
+    if (!confirm("Liberi il posto per un altro ristoratore?")) return;
+    const { data, error } = await supabase.rpc("evento_prenotazione_non_interessa", { p_token: token });
+    if (error || !data || !data.ok) return;
+    render(container);
+  });
+}
+
+// 2/12: "Cosa vedrai il 18" — assaggio della serata senza spoiler (i numeri restano per la sala),
+// poi la scelta: confermare la presenza o liberare il posto se il prodotto non interessa.
+const IMG18 = "https://cuhcscpvhypoaplcmtjk.supabase.co/storage/v1/object/public/assets/ristoflow/serata/";
+function cosaVedrai(d) {
+  const scelta = d.presenza_ok
+    ? `<div class="pr-ok">✓ Ci sei. Ti aspettiamo il 18 a Campo Antico.</div>`
+    : `<button class="pr-btn pr-verde" id="pr-cisaro">✓ Ci sarò</button>
+       <button class="pr-btn pr-rosso" id="pr-noninteressa">Non fa per me, libero il posto</button>
+       <p class="pr-mini">I posti sono contati: se Ristoflow non fa per il tuo locale, liberarlo è la cosa più utile che puoi fare. Grazie comunque per il tempo.</p>`;
+  return `
+    <div class="pr-cv-tit">Cosa vedrai il 18</div>
+    <div class="pr-sl">
+      <div class="chi"><img src="${IMG18}antonio.jpg" alt="Antonio Carullo">
+        <div><div class="ey">Chi ti aspetta</div><h3>Sono Antonio Carullo, ristoratore come te.</h3></div></div>
+      <div class="t" style="padding-top:0"><p>Ogni giorno faccio dieci mestieri: cuoco, contabile, capo del personale, centralinista, pubblicitario. Ristoflow è nato dai problemi delle mie cucine, per togliermi di dosso gli altri nove.</p></div>
+      <div class="luoghi"><span>Trattoria dell'Aquila</span><span>Centro cottura</span><span>Catering</span><span>Ricevimenti a Campo Antico</span></div>
+      <img src="${IMG18}sala.jpg" alt="La sala di Campo Antico" loading="lazy">
+    </div>
+    <div class="pr-sl">
+      <div class="t"><div class="ey">I conti</div><h3>Il piatto che vendi di più ti fa guadagnare?</h3><p>Noi pensavamo di sì. Il 18 ti racconto cosa abbiamo scoperto su questo piatto, e cosa abbiamo cambiato.</p></div>
+      <img src="${IMG18}capp.jpg" alt="I nostri cappellacci verdi" loading="lazy">
+    </div>
+    <div class="pr-sl">
+      <div class="t"><div class="ey">I conti</div><h3>A fine mese sai se hai guadagnato?</h3><p>Noi lo vediamo ogni giorno, su una schermata sola. Il 18 te la apro dal vivo, con i nostri numeri.</p></div>
+      <div class="scr"><img src="${IMG18}bussola.jpg" alt="La Bussola" loading="lazy"></div>
+    </div>
+    <div class="pr-sl">
+      <div class="t"><div class="ey">Il personale</div><h3>Quanto ti costa davvero il personale?</h3><p>Ore, turni e presenze senza quaderni né fogli. Il 18 ti faccio vedere come lo seguiamo noi, giorno per giorno.</p></div>
+      <div class="due"><img src="${IMG18}timbra.jpg" alt="Timbratura" loading="lazy"><img src="${IMG18}costo.jpg" alt="Costo del personale" loading="lazy"></div>
+    </div>
+    <div class="pr-sl">
+      <div class="t"><div class="ey">I clienti</div><h3>Le serate vuote si possono riempire?</h3><p>Quest'anno il Capodanno l'abbiamo riempito in anticipo. Il 18 ti mostro come, con quanto e da dove sono arrivati i clienti.</p></div>
+      <img src="${IMG18}evento.jpg" alt="Un ricevimento a Campo Antico" loading="lazy">
+    </div>
+    <div class="pr-sl">
+      <div class="t"><div class="ey">E poi c'è Tony</div><h3>Un collaboratore in più, sempre disponibile.</h3><p>Gli fai una domanda sul tuo locale e ti risponde con i tuoi numeri. Il 18 gliene facciamo qualcuna insieme.</p></div>
+    </div>
+    <div class="pr-sl chiaro">
+      <div class="t"><div class="ey">Come si parte</div><h3>Il tuo locale lo inseriamo noi.</h3><p>Ricette, fornitori, personale. Poi una formazione online per te e il tuo staff. Si usa dal telefono, anche da chi con la tecnologia non va d'accordo.</p></div>
+    </div>
+    <div class="pr-card">
+      <h2>Ci vediamo il 18?</h2>
+      ${scelta}
+    </div>`;
 }
 
 function fmtCal(d) {
