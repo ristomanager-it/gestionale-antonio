@@ -30,9 +30,7 @@ container.innerHTML=`
 
     <!-- FORM LOGIN -->
     <div id="form-login" class="login-form">
-      <div style="background:#f3f4f6;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:0.82rem;color:#374151;line-height:1.5;">
-        Sei un agente Ristoflow? Non registrarti: apri il link dell'invito nella tua email, imposta la password e poi tocca Accedi.
-      </div>
+      <!-- form accesso -->
       <div class="form-group">
         <input id="login-email" class="input" type="email" placeholder="Email">
       </div>
