@@ -602,7 +602,7 @@ A presto 🤝</div>
     const el = document.getElementById('ag-invitati');
     if (!el) return;
     const { data, error } = await supa.from('evento_iscrizioni')
-      .select('nome, locale, tipo_attivita, citta, persone, telefono, stato, created_at')
+      .select('nome, locale, tipo_attivita, citta, persone, telefono, stato, created_at, pagina_aperta_il, presenza_ok_il, esito')
       .eq('agente_id', ag.id).order('created_at', { ascending: false });
     if (error) { el.innerHTML = ''; return; }
     const righe = data || [];
