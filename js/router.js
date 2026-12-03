@@ -975,6 +975,7 @@ function hasPermission(area) {
       "sala",
       "comanda",
       "bo-comande",
+      "formula-sala",
 
       // Cucina
       "ricettario",
