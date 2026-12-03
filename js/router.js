@@ -337,6 +337,7 @@ const routes = {
   // PRODUZIONE
   "bo-magazzino": () => imp("./views/bo/bo-magazzino.js"),
   "bo-comande": () => imp("./views/bo/bo-comande.js"),
+  "formula-sala": () => imp("./views/bo/formula-sala.js"),
   "bo-configurazione": () => imp("./views/bo/bo-configurazione.js"),
   "centralino-ai": () => imp("./views/centralino-ai.js"),
   "alert-haccp-config": () => imp("./views/bo/alert-haccp-config.js"),
