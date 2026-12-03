@@ -964,12 +964,16 @@ export async function render(container) {
   async function renderAnticipati() {
     const box = container.querySelector('#ordini-anticipati');
     if (!box) return;
-    const lista = comande.filter(c => !c.tavolo_id && String(c.origine || '').startsWith('ordine_') &&
+    const tutti = comande.filter(c => !c.tavolo_id && String(c.origine || '').startsWith('ordine_') &&
       (!sedeId || String(c.sede_id) === String(sedeId)));
-    if (!lista.length) { box.innerHTML = ''; return; }
+    // 03/12: asporto e domicilio hanno la loro pagina con il planning (🛍 Asporto e Delivery)
+    const fuori = tutti.filter(c => c.origine === 'ordine_asporto' || c.origine === 'ordine_domicilio');
+    const lista = tutti.filter(c => !fuori.includes(c));
+    const rimando = fuori.length ? `<a href="#/ordini-asporto" style="display:block;background:#eff6ff;border:1.5px solid #93c5fd;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-weight:800;font-size:14px;color:#1e40af;text-decoration:none;">🛍 ${fuori.length} ${fuori.length === 1 ? 'ordine' : 'ordini'} asporto e delivery aperti → apri il planning</a>` : '';
+    if (!lista.length) { box.innerHTML = rimando; return; }
     const { data: righe } = await supa().from('comanda_righe')
       .select('comanda_id, nome_snapshot, quantita, note').in('comanda_id', lista.map(c => c.id));
-    box.innerHTML = `
+    box.innerHTML = rimando + `
       <div style="background:#fff7ed;border:1.5px solid #fdba74;border-radius:14px;padding:12px;margin-bottom:14px;">
         <div style="font-weight:800;font-size:14px;color:#9a3412;margin-bottom:8px;">📥 Ordini anticipati (${lista.length}) · già confermati dal cliente</div>
         <div style="display:flex;flex-direction:column;gap:8px;">

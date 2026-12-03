@@ -32,6 +32,19 @@
   .agg{font-size:11.5px;color:#64748b;text-align:center;margin-top:6px;}
   .tit{font-size:13px;font-weight:800;color:#374151;margin-bottom:8px;}
   .err{max-width:420px;margin:70px auto;text-align:center;padding:24px;font-size:16px;color:#475569;}
+  .mod-btn{display:block;width:100%;background:#fff;color:var(--brand);border:2px solid var(--brand);border-radius:12px;padding:13px;font-size:15px;font-weight:800;margin-top:12px;cursor:pointer;}
+  .mod-ov{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center;}
+  .mod-in{background:#fff;width:100%;max-width:480px;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));}
+  .mod-in h2{font-size:18px;margin-bottom:10px;}
+  .mod-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:14.5px;}
+  .mod-q{display:flex;align-items:center;gap:8px;}
+  .mod-q button{width:36px;height:36px;border-radius:50%;border:1px solid #cbd5e1;background:#fff;font-size:19px;cursor:pointer;}
+  .mod-q button:disabled{opacity:.35;}
+  .mod-q b{min-width:20px;text-align:center;}
+  .mod-sel{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;margin:4px 0 10px;background:#fff;}
+  .mod-lab{font-size:12.5px;font-weight:800;color:#374151;margin-top:8px;}
+  .mod-ok{display:block;width:100%;background:var(--brand);color:#fff;border:none;border-radius:12px;padding:14px;font-size:16px;font-weight:800;margin-top:14px;cursor:pointer;}
+  .mod-no{display:block;width:100%;background:#f1f5f9;border:none;border-radius:12px;padding:12px;font-size:14px;margin-top:8px;cursor:pointer;}
   .telefono{display:block;text-align:center;margin-top:12px;font-size:14px;color:var(--brand);font-weight:700;text-decoration:none;}
 </style>
 </head>
@@ -120,7 +133,12 @@
       if (Number(d.costo_consegna) > 0) {
         html += '<div class="riga"><span>Consegna</span><span>' + euro(d.costo_consegna) + '</span></div>';
       }
-      html += '<div class="riga tot"><span>Totale</span><span>' + euro(d.totale) + '</span></div></div>';
+      html += '<div class="riga tot"><span>Totale</span><span>' + euro(d.totale) + '</span></div>';
+      if (dett.slot) html += '<div class="riga"><span>' + (domicilio ? "Consegna" : "Ritiro") + '</span><span>' + esc(giornoBreve(dett.data)) + ' alle ' + esc(dett.slot) + '</span></div>';
+      if (dett.modificabile) html += '<button class="mod-btn" id="modifica">✏️ Cambia orario o quantità</button>';
+      else if (dett.motivo && !consegnato && d.stato_ordine !== "annullato") html += '<div class="agg">' + esc(dett.motivo) + '</div>';
+      if (dett.modificato_il) html += '<div class="agg">✏️ Ordine modificato</div>';
+      html += '</div>';
     }
 
     html += '<div class="card">';
@@ -139,10 +157,84 @@
 
     root.innerHTML = html;
 
+    var bm = document.getElementById("modifica");
+    if (bm) bm.onclick = function() { apriModifica(dett); };
     var b = document.getElementById("paga");
     if (b) b.onclick = paga;
     if (domicilio && inViaggio && d.rider_lat) disegnaMappa(d);
     statoPrec = st + "|" + d.stato_pagamento;
+  }
+
+  function giornoBreve(s) {
+    if (!s) return "";
+    return new Date(s + "T12:00:00").toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" });
+  }
+
+  // ── MODIFICA DEL CLIENTE: orario e quantità, fino a un'ora prima ──
+  var inModifica = false;
+  function apriModifica(dett) {
+    inModifica = true;
+    var q = {}; dett.piatti.forEach(function(p) { q[p.id] = p.quantita; });
+    var pagato = dett.stato_pagamento === "pagato";
+    var giorno = dett.data || giorni()[0], ora = dett.slot || "";
+    var ov = document.createElement("div"); ov.className = "mod-ov";
+    document.body.appendChild(ov);
+    function giorni() {
+      var out = [], d = new Date(); d.setHours(12, 0, 0, 0);
+      var p = function(n) { return ("0" + n).slice(-2); };
+      for (var i = 0; i < 7; i++) { out.push(d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate())); d.setDate(d.getDate() + 1); }
+      return out;
+    }
+    async function orari() {
+      var lista = [];
+      if (dett.menu_id) {
+        try {
+          var r = await supa.rpc("slot_disponibili", { p_menu: dett.menu_id, p_data: giorno, p_tipo: dett.tipo_consegna });
+          if (r.data && r.data.ok && r.data.slot && r.data.slot.length) lista = r.data.slot.filter(function(s) { return !s.pieno || s.ora === dett.slot; }).map(function(s) { return s.ora; });
+        } catch (e) {}
+      }
+      if (!lista.length) {
+        var adesso = new Date(), oggi = giorno === giorni()[0], minimo = oggi ? adesso.getHours() * 60 + adesso.getMinutes() + 60 : 0;
+        for (var m = 11 * 60; m < 23 * 60; m += 30) if (m >= minimo) lista.push(("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + m % 60).slice(-2));
+      }
+      if (ora && giorno === dett.data && lista.indexOf(ora) < 0) lista.unshift(ora);
+      return lista;
+    }
+    async function disegnaMod() {
+      var ore = await orari();
+      if (ore.indexOf(ora) < 0) ora = ore[0] || "";
+      var tot = dett.piatti.reduce(function(s, p) { return s + q[p.id] * p.prezzo; }, 0) + Number(dett.costo_consegna || 0);
+      ov.innerHTML = '<div class="mod-in"><h2>✏️ Cambia il tuo ordine</h2>' +
+        '<div class="mod-lab">Giorno</div><select class="mod-sel" id="mGiorno">' + giorni().map(function(g) { return '<option value="' + g + '"' + (g === giorno ? " selected" : "") + '>' + esc(giornoBreve(g)) + '</option>'; }).join("") + '</select>' +
+        '<div class="mod-lab">Orario</div><select class="mod-sel" id="mOra">' + (ore.length ? ore.map(function(h) { return '<option' + (h === ora ? " selected" : "") + '>' + h + '</option>'; }).join("") : '<option value="">Nessun orario libero</option>') + '</select>' +
+        '<div class="mod-lab">Piatti' + (pagato ? ' (già pagato: puoi solo togliere)' : '') + '</div>' +
+        dett.piatti.map(function(p) {
+          return '<div class="mod-r"><span>' + esc(p.piatto) + '<br><small style="color:#64748b">' + euro(p.prezzo) + '</small></span><div class="mod-q">' +
+            '<button data-id="' + p.id + '" data-d="-1">−</button><b>' + q[p.id] + '</b><button data-id="' + p.id + '" data-d="1"' + (pagato && q[p.id] >= p.quantita ? " disabled" : "") + '>+</button></div></div>';
+        }).join("") +
+        '<div class="riga tot"><span>Nuovo totale</span><span>' + euro(tot) + '</span></div>' +
+        '<div id="mErr" style="color:#b91c1c;font-size:13px;margin-top:8px;text-align:center"></div>' +
+        '<button class="mod-ok" id="mSalva">Salva le modifiche</button><button class="mod-no" id="mChiudi">Annulla</button></div>';
+      document.getElementById("mGiorno").onchange = function(e) { giorno = e.target.value; disegnaMod(); };
+      document.getElementById("mOra").onchange = function(e) { ora = e.target.value; };
+      [].forEach.call(ov.querySelectorAll("[data-id]"), function(b) {
+        b.onclick = function() { q[b.dataset.id] = Math.max(0, Math.min(99, q[b.dataset.id] + Number(b.dataset.d))); disegnaMod(); };
+      });
+      document.getElementById("mChiudi").onclick = chiudi;
+      ov.onclick = function(e) { if (e.target === ov) chiudi(); };
+      document.getElementById("mSalva").onclick = async function() {
+        var err = document.getElementById("mErr"), bt = this;
+        if (!ora) { err.textContent = "Scegli un orario."; return; }
+        if (!dett.piatti.some(function(p) { return q[p.id] > 0; })) { err.textContent = "Lascia almeno un piatto: per annullare chiama il locale."; return; }
+        bt.disabled = true; bt.textContent = "Salvo…";
+        var r = await supa.rpc("ordine_modifica_cliente", { p_token: token, p_data: giorno, p_slot: ora,
+          p_righe: dett.piatti.map(function(p) { return { id: p.id, quantita: q[p.id] }; }) });
+        if (r.error || !r.data || !r.data.ok) { err.textContent = (r.data && r.data.errore) || (r.error && r.error.message) || "Non salvato"; bt.disabled = false; bt.textContent = "Salva le modifiche"; return; }
+        chiudi(); carica();
+      };
+    }
+    function chiudi() { ov.remove(); inModifica = false; }
+    disegnaMod();
   }
 
   function disegnaMappa(d) {
@@ -192,7 +284,7 @@
   // La pagina si aggiorna da sola: il cliente non deve ricaricare per sapere
   // se il rider è partito o se il pagamento è arrivato.
   carica();
-  setInterval(carica, 20000);
+  setInterval(function() { if (!inModifica) carica(); }, 20000);
 })();
 </script>
 </body>

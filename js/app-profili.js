@@ -14,6 +14,7 @@ export const APP_PROFILI = {
     voci: [
       { label: "🪑 Comande", route: "bo-comande" },
       { label: "📅 Prenotazioni", route: "prenotazioni" },
+      { label: "🛍 Asporto e Delivery", route: "ordini-asporto" },
       { label: "📦 Preordini", route: "preordini" },
       { label: "💳 Cassa", route: "cassa-libera" },
       { label: "🧾 Chiusura cassa", route: "chiusura-cassa" },
@@ -25,6 +26,7 @@ export const APP_PROFILI = {
     voci: [
       { label: "🪑 Comande", route: "bo-comande" },
       { label: "📅 Prenotazioni", route: "prenotazioni" },
+      { label: "🛍 Asporto e Delivery", route: "ordini-asporto" },
       { label: "📦 Preordini", route: "preordini" },
       { label: "💳 Cassa", route: "cassa-libera" },
       { label: "🧾 Chiusura cassa", route: "chiusura-cassa" },
@@ -53,6 +55,7 @@ export const APP_PROFILI = {
     voci: [
       { label: "📅 Prenotazioni", route: "prenotazioni" },
       { label: "➕ Nuova prenotazione", route: "prenotazioni-form" },
+      { label: "🛍 Asporto e Delivery", route: "ordini-asporto" },
       { label: "📦 Preordini", route: "preordini" },
       { label: "🚫 Rifiutate", route: "prenotazioni-rifiutate" },
       { label: "🗺️ Mappa sala", route: "sala" },
