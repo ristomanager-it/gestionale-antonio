@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient.js";
-import { initMenu } from "./menu.js?v=93";
+import { initMenu } from "./menu.js?v=94";
 import { appAttiva, rotteApp, avviaPallino, avviaControlloBlocco } from "./app-profili.js?v=6";
 window.initMenu = initMenu;
 
