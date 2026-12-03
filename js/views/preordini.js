@@ -26,11 +26,12 @@ export async function render(app) {
     + '<div id="poPrep"></div>'
     + '<div class="po-filtri"><button data-f="aperti">Da ritirare</button><button data-f="oggi">Oggi</button><button data-f="ritirati">Ritirati</button><button data-f="tutti">Tutti</button></div>'
     + '<input id="poCerca" class="input-pill" placeholder="🔎 Cerca nome o telefono…">'
-    + '<div id="poLista"><p class="po-m">Carico gli ordini…</p></div></section>';
+    + '<div id="poLista"><p class="po-m">Carico gli ordini…</p></div><div id="poAvvisi"></div></section>';
   document.getElementById("poNuovo").onclick = () => apriForm(null);
   app.querySelectorAll(".po-filtri button").forEach((b) => b.onclick = () => { S.filtro = b.dataset.f; disegna(); });
   document.getElementById("poCerca").oninput = (e) => { S.cerca = e.target.value.trim().toLowerCase(); disegna(); };
   await Promise.all([caricaListino(), carica()]);
+  disegnaAvvisi();
   clearInterval(window.__poTimer);
   window.__poTimer = setInterval(() => { if (!document.getElementById("poLista")) return clearInterval(window.__poTimer); if (!S.form) carica(); }, 60000);
 }
@@ -57,6 +58,31 @@ async function carica() {
   }
   S.ordini = data || [];
   disegna();
+}
+
+// ── CHI AVVISARE: a ogni nuovo ordine (anche dal sito) parte una notifica in app e sul telefono ──
+async function disegnaAvvisi() {
+  const el = document.getElementById("poAvvisi"); if (!el) return;
+  const st = window.state || {}, aid = st.azienda && st.azienda.id;
+  const ruolo = String((window.normalizeRuolo ? window.normalizeRuolo(st.viewAs || st.ruolo) : (st.viewAs || st.ruolo)) || "").toLowerCase();
+  if (!["admin", "superadmin"].includes(ruolo)) { el.innerHTML = ""; return; }
+  const [{ data: dip }, { data: av }] = await Promise.all([
+    sb().from("dipendenti").select("nome, cognome, user_id").eq("azienda_id", aid).eq("attivo", true).not("user_id", "is", null).order("nome"),
+    sb().from("preordini_avvisi").select("user_id").eq("azienda_id", aid),
+  ]);
+  const scelti = new Set((av || []).map((a) => a.user_id));
+  const visti = new Set(), lista = (dip || []).filter((d) => !visti.has(d.user_id) && visti.add(d.user_id));
+  el.innerHTML = '<details class="po-card"><summary><b>🔔 Chi avvisare dei nuovi ordini</b> · ' + (scelti.size ? lista.filter((d) => scelti.has(d.user_id)).map((d) => esc(d.nome)).join(", ") : "nessuno") + '</summary>'
+    + '<p class="po-m">Ricevono la notifica in app e sul telefono (se le notifiche sono attive) per ogni ordine nuovo, anche dal sito.</p>'
+    + '<div class="po-canali">' + lista.map((d) => '<button type="button" data-av="' + d.user_id + '" class="' + (scelti.has(d.user_id) ? "on" : "") + '">' + esc(d.nome + " " + (d.cognome || "")) + '</button>').join("") + '</div></details>';
+  el.querySelector("details").open = false;
+  el.querySelectorAll("[data-av]").forEach((b) => b.onclick = async () => {
+    const on = b.classList.contains("on"); b.disabled = true;
+    const r = on ? await sb().from("preordini_avvisi").delete().eq("azienda_id", aid).eq("user_id", b.dataset.av)
+                 : await sb().from("preordini_avvisi").insert({ azienda_id: aid, user_id: b.dataset.av });
+    if (r.error) { alert("Non salvato: " + r.error.message); b.disabled = false; return; }
+    await disegnaAvvisi(); document.querySelector("#poAvvisi details").open = true;
+  });
 }
 
 // ── RIEPILOGO PRODUZIONE: pezzi da preparare per giorno ──

@@ -11,7 +11,7 @@ const euro = (n) => Number(n || 0).toLocaleString("it-IT", { style: "currency", 
 // pulsanti grandi per sezione: [icona, testo, rotta]
 const SEZIONI = {
   sala: { titolo: "🪑 Sala", pulsanti: [
-    ["🍽️", "Menu del giorno", "menu-giorno"], ["🪑", "Comande", "bo-comande"], ["📅", "Prenotazioni", "prenotazioni"], ["🗺️", "Mappa Sala", "sala"],
+    ["🍽️", "Menu del giorno", "menu-giorno"], ["🪑", "Comande", "bo-comande"], ["📅", "Prenotazioni", "prenotazioni"], ["📦", "Preordini", "preordini"], ["🗺️", "Mappa Sala", "sala"],
     ["🖨", "Menu da tavolo", "menu-tavolo"], ["📋", "Mansionario Sala", "mansionario-sala"] ] },
   eventi: { titolo: "🎪 Eventi", pulsanti: [
     ["📑", "Preventivi", "preventivi"], ["🏛️", "Location", "bo-location-ricevimenti"], ["🎪", "Servizi e personale", "servizi-eventi"], ["📅", "Visite in location", "visite"] ] },
@@ -75,6 +75,13 @@ export async function render(app) {
     if (comande) righe.push({ testo: `🪑 ${comande} ${comande === 1 ? "comanda aperta" : "comande aperte"}`, dest: "bo-comande", tono: "verde" });
     if (lista.length) righe.push({ testo: `📅 Oggi ${lista.length} ${lista.length === 1 ? "prenotazione" : "prenotazioni"} · ${coperti} coperti`, dest: "prenotazioni", tono: "grigio" });
     if (attesa) righe.push({ testo: `⏳ ${attesa} ${attesa === 1 ? "prenotazione" : "prenotazioni"} da confermare`, dest: "prenotazioni", tono: "giallo" });
+    // preordini (panettoni, asporto delle feste): da ritirare oggi e nuovi dal sito
+    const { data: po } = await supabase.from("preordini").select("ritiro_giorno, canale, created_at").eq("azienda_id", aid).in("stato", ["da_preparare", "pronto"]).limit(2000);
+    const poOggi = (po || []).filter((o) => o.ritiro_giorno === oggi).length;
+    const poSito = (po || []).filter((o) => o.canale === "sito" && Date.now() - new Date(o.created_at).getTime() < 864e5).length;
+    if (poSito) righe.push({ testo: `🌐 ${poSito} ${poSito === 1 ? "preordine nuovo" : "preordini nuovi"} dal sito`, dest: "preordini", tono: "giallo" });
+    if (poOggi) righe.push({ testo: `📦 ${poOggi} ${poOggi === 1 ? "preordine" : "preordini"} da ritirare oggi`, dest: "preordini", tono: "verde" });
+    else if ((po || []).length) righe.push({ testo: `📦 ${po.length} ${po.length === 1 ? "preordine aperto" : "preordini aperti"}`, dest: "preordini", tono: "grigio" });
   }
 
   if (chiave === "eventi") {

@@ -27,6 +27,7 @@ function rottaNotifica(n) {
   if (tipo.indexOf("preventiv") >= 0) return "#/preventivi";
   if (tipo.indexOf("recension") >= 0) return "#/recensioni-ricevute";
   if (tipo.indexOf("ferie") >= 0 || tipo.indexOf("assenz") >= 0) return "#/hr-richieste";
+  if (tipo.indexOf("preordin") >= 0) return "#/preordini";
   if (tipo.indexOf("ordin") >= 0) return "#/ordini";
   return null;
 }
