@@ -13,7 +13,8 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("M
 const CENTRALINO_KEY = Deno.env.get("CENTRALINO_KEY") ?? "";
 const MODELLO = Deno.env.get("CENTRALINO_BOT_MODEL") || "claude-haiku-4-5-20251001";
 // il bot commerciale di Ristoflow vende: modello piu' bravo nelle conversazioni (se non risponde si torna a MODELLO)
-const MODELLO_VENDITA = Deno.env.get("CENTRALINO_BOT_MODEL_VENDITA") || "claude-sonnet-4-5";
+// 03/12/2026: claude-sonnet-4-5 ritirato da Anthropic il 30/11 -> il bot di vendita ripiegava sempre su Haiku
+const MODELLO_VENDITA = Deno.env.get("CENTRALINO_BOT_MODEL_VENDITA") || "claude-sonnet-5";
 
 function anthropicKey(): string {
   const env = Deno.env.toObject();
