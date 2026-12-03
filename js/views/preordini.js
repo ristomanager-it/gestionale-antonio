@@ -31,6 +31,8 @@ export async function render(app) {
   app.querySelectorAll(".po-filtri button").forEach((b) => b.onclick = () => { S.filtro = b.dataset.f; disegna(); });
   document.getElementById("poCerca").oninput = (e) => { S.cerca = e.target.value.trim().toLowerCase(); disegna(); };
   await Promise.all([caricaListino(), carica()]);
+  clearInterval(window.__poTimer);
+  window.__poTimer = setInterval(() => { if (!document.getElementById("poLista")) return clearInterval(window.__poTimer); if (!S.form) carica(); }, 60000);
 }
 
 // ── LISTINO: letto dalla pagina online ──
@@ -111,11 +113,13 @@ function cardOrdine(o) {
   const msg = "Buongiorno " + (o.cliente_nome || "") + ", confermiamo il suo ordine:\n" + (o.righe || []).map((r) => "• " + r.n + " × " + (r.cat === "panettoni" ? "Panettone " : "") + r.nome).join("\n")
     + "\nTotale: " + eur(o.totale) + "\nRitiro: " + (o.ritiro_luogo || "") + ", " + etiGiorno(o.ritiro_giorno) + (o.ritiro_fascia ? ", " + o.ritiro_fascia : "") + "\nGrazie!";
   const id = o.id;
-  return '<div class="po-card po-' + o.stato + '">'
+  const nuovo = o.canale === "sito" && o.stato === "da_preparare" && Date.now() - new Date(o.created_at).getTime() < 864e5;
+  return '<div class="po-card po-' + o.stato + (nuovo ? " po-nuovo" : "") + '">' + (nuovo ? '<div class="po-m" style="color:#2b6cb0;font-weight:700">🌐 Nuovo dal sito</div>' : "")
     + '<div class="po-h"><div><b>' + esc(o.cliente_nome) + '</b>' + (o.telefono ? ' · <a href="tel:' + esc(o.telefono) + '">' + esc(o.telefono) + '</a>' : "") + '<div class="po-m">'
     + esc(o.ritiro_luogo || "") + (o.ritiro_fascia ? " · " + esc(o.ritiro_fascia) : "") + " · " + (CANALI[o.canale] || "") + '</div></div>'
     + '<span class="po-st">' + STATI[o.stato] + '</span></div>'
     + righe
+    + (Number(o.sconto) ? '<div class="po-r"><span>Sconto' + (o.sconto_perc ? " " + Number(o.sconto_perc) + "%" : "") + '</span><span>− ' + eur(o.sconto) + '</span></div>' : "")
     + '<div class="po-r po-totr"><span>Totale' + (o.pagato ? ' · <span class="po-ok">pagato</span>' : Number(o.acconto) ? ' · acconto ' + eur(o.acconto) + ', resta ' + eur(resto) : ' · <span class="po-no">da pagare</span>') + '</span><b>' + eur(o.totale) + '</b></div>'
     + (o.note ? '<div class="po-note">📝 ' + esc(o.note) + '</div>' : "")
     + '<div class="po-az">'
@@ -147,10 +151,12 @@ function apriForm(o) {
   S.form = {
     id: o ? o.id : null, q, libere,
     nome: o ? o.cliente_nome : "", telefono: o ? o.telefono || "" : "",
-    luogo: o ? o.ritiro_luogo || LUOGHI[0] : LUOGHI[0],
+    luogo: o ? String(o.ritiro_luogo || LUOGHI[0]).replace("’", "'") : LUOGHI[0],
     giorno: o ? o.ritiro_giorno || "" : "", fascia: o ? o.ritiro_fascia || "" : "",
     note: o ? o.note || "" : "", canale: o ? o.canale : "telefono",
     pagato: o ? o.pagato : false, acconto: o ? Number(o.acconto) || 0 : 0,
+    scontoTipo: o && o.sconto_perc ? "%" : "€",
+    scontoVal: o ? (o.sconto_perc ? Number(o.sconto_perc) : Number(o.sconto) || 0) : 0,
     cercaVino: "",
   };
   disegnaForm();
@@ -171,7 +177,7 @@ function disegnaForm() {
   S.listino.forEach((l) => (gruppi[l.cat] = gruppi[l.cat] || []).push(l));
   const voce = (l) => { const k = l.cat + "|" + l.nome, n = F.q[k] || 0;
     return '<div class="po-v' + (n ? " on" : "") + '"><div><div>' + esc(l.nome) + '</div><small>' + eur(l.prezzo) + '</small></div>'
-      + '<div class="po-q"><button type="button" data-k="' + esc(k) + '" data-d="-1">−</button><b>' + n + '</b><button type="button" data-k="' + esc(k) + '" data-d="1">+</button></div></div>'; };
+      + '<div class="po-q"><button type="button" data-k="' + esc(k) + '" data-d="-1">−</button><input type="number" inputmode="numeric" min="0" class="po-n" data-kn="' + esc(k) + '" value="' + (n || "") + '" placeholder="0"><button type="button" data-k="' + esc(k) + '" data-d="1">+</button></div></div>'; };
   let cat = "";
   ["panettoni", "asporto"].forEach((c) => { if (gruppi[c]) cat += '<div class="po-cat">' + CAT[c] + '</div><div class="po-griglia">' + gruppi[c].map(voce).join("") + '</div>'; });
   if (gruppi.enoteca) {
@@ -185,7 +191,7 @@ function disegnaForm() {
     '<div class="po-lib"><input data-li="' + i + '" data-f="nome" placeholder="Cosa" value="' + esc(l.nome) + '"><input data-li="' + i + '" data-f="prezzo" type="number" step="0.01" placeholder="€" value="' + (l.prezzo || "") + '"><input data-li="' + i + '" data-f="n" type="number" min="0" value="' + l.n + '"></div>').join("")
     + '<button type="button" class="app-button tiny gray" id="poLibera">+ Riga libera</button>';
 
-  const R = righeForm(), tot = R.reduce((s, r) => s + r.n * r.prezzo, 0);
+  const R = righeForm(), { sub, sconto, tot } = conti(R);
   const asporto = R.some((r) => r.cat === "asporto");
   const fasce = asporto ? FASCE_31 : FASCE;
   el.innerHTML = '<div class="po-card po-form"><div class="po-h"><b>' + (F.id ? "✏️ Modifica ordine" : "📞 Nuovo ordine") + '</b><button class="app-button tiny gray" id="poChiudi">Chiudi</button></div>'
@@ -201,20 +207,31 @@ function disegnaForm() {
     + '<textarea id="poNote" class="input-pill" rows="2" placeholder="Note (biglietto, confezione regalo, …)">' + esc(F.note) + '</textarea>'
     + '<div class="po-pag"><label><input type="checkbox" id="poPagato"' + (F.pagato ? " checked" : "") + '> Già pagato</label>'
     + '<label>Acconto € <input id="poAcc" type="number" step="0.01" min="0" value="' + (F.acconto || "") + '"></label></div>'
-    + '<div class="po-r po-totr"><span>' + R.reduce((s, r) => s + r.n, 0) + ' pezzi</span><b>' + eur(tot) + '</b></div>'
+    + '<div class="po-cat">🏷️ Sconto</div><div class="po-sconto"><div class="po-canali" style="margin:0">' + ["€", "%"].map((t) => '<button type="button" data-sc="' + t + '" class="' + (F.scontoTipo === t ? "on" : "") + '">' + t + '</button>').join("") + '</div>'
+    + '<input id="poSconto" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="' + (F.scontoVal || "") + '"></div>'
+    + '<div class="po-r"><span>' + R.reduce((s, r) => s + r.n, 0) + ' pezzi · subtotale</span><span>' + eur(sub) + '</span></div>'
+    + (sconto ? '<div class="po-r"><span>Sconto' + (F.scontoTipo === "%" ? " " + F.scontoVal + "%" : "") + '</span><span>− ' + eur(sconto) + '</span></div>' : "")
+    + '<div class="po-r po-totr"><span>Totale</span><b>' + eur(tot) + '</b></div>'
     + '<p class="po-avv" id="poErr" hidden></p>'
     + '<button class="app-button green" id="poSalva" style="width:100%">💾 Salva ordine</button></div>';
 
-  const leggi = () => { F.nome = val("poNome"); F.telefono = val("poTel"); F.giorno = val("poGiorno"); F.note = val("poNote"); F.pagato = document.getElementById("poPagato").checked; F.acconto = Number(val("poAcc")) || 0; };
+  const leggi = () => { F.nome = val("poNome"); F.telefono = val("poTel"); F.giorno = val("poGiorno"); F.note = val("poNote"); F.pagato = document.getElementById("poPagato").checked; F.acconto = Number(val("poAcc")) || 0; F.scontoVal = Math.max(0, Number(val("poSconto").replace(",", ".")) || 0); };
   el.querySelectorAll("[data-k]").forEach((b) => b.onclick = () => { leggi();
     const k = b.dataset.k; let n = (F.q[k] || 0) + Number(b.dataset.d);
     if (k.startsWith("asporto|")) { if (n === 1 && b.dataset.d === "1") n = 2; if (n === 1) n = 0; } // minimo 2 persone
     F.q[k] = Math.max(0, n); disegnaForm(); });
+  el.querySelectorAll("[data-kn]").forEach((i) => {
+    i.onfocus = () => i.select();
+    i.onchange = () => { leggi(); let n = Math.max(0, Math.floor(Number(i.value) || 0)); if (i.dataset.kn.startsWith("asporto|") && n === 1) n = 2; F.q[i.dataset.kn] = n; disegnaForm(); };
+    i.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); i.blur(); } };
+  });
+  el.querySelectorAll("[data-sc]").forEach((b) => b.onclick = () => { leggi(); F.scontoTipo = b.dataset.sc; disegnaForm(); });
   el.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => { leggi(); F.canale = b.dataset.c; disegnaForm(); });
   el.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => { leggi(); F.luogo = b.dataset.l; disegnaForm(); });
   el.querySelectorAll("[data-fa]").forEach((b) => b.onclick = () => { leggi(); F.fascia = F.fascia === b.dataset.fa ? "" : b.dataset.fa; disegnaForm(); });
   el.querySelectorAll("[data-li]").forEach((i) => i.onchange = () => { leggi(); const l = F.libere[i.dataset.li]; l[i.dataset.f] = i.dataset.f === "nome" ? i.value : Number(i.value) || 0; disegnaForm(); });
   document.getElementById("poGiorno").onchange = () => { leggi(); disegnaForm(); };
+  document.getElementById("poSconto").onchange = () => { leggi(); disegnaForm(); };
   document.getElementById("poLibera").onclick = () => { leggi(); F.libere.push({ nome: "", prezzo: 0, n: 1 }); disegnaForm(); };
   const vino = document.getElementById("poVino");
   if (vino) vino.oninput = () => { leggi(); F.cercaVino = vino.value.trim().toLowerCase(); disegnaForm(); const v = document.getElementById("poVino"); v.focus(); v.setSelectionRange(v.value.length, v.value.length); };
@@ -223,6 +240,12 @@ function disegnaForm() {
 }
 
 const val = (id) => (document.getElementById(id).value || "").trim();
+const r2 = (n) => Math.round(n * 100) / 100;
+function conti(R) {
+  const F = S.form, sub = r2(R.reduce((s, r) => s + r.n * r.prezzo, 0));
+  const sconto = Math.min(sub, r2(F.scontoTipo === "%" ? sub * Math.min(100, F.scontoVal) / 100 : F.scontoVal));
+  return { sub, sconto, tot: r2(sub - sconto) };
+}
 
 async function salva() {
   const F = S.form, R = righeForm(), err = document.getElementById("poErr");
@@ -234,7 +257,8 @@ async function salva() {
   const rec = {
     azienda_id: st.azienda.id, sede_id: (st.sedeAttiva && st.sedeAttiva.id) || null,
     cliente_nome: F.nome, telefono: F.telefono || null, righe: R,
-    totale: Math.round(R.reduce((s, r) => s + r.n * r.prezzo, 0) * 100) / 100,
+    subtotale: conti(R).sub, sconto: conti(R).sconto, sconto_perc: F.scontoTipo === "%" && F.scontoVal ? Math.min(100, F.scontoVal) : null,
+    totale: conti(R).tot,
     ritiro_luogo: F.luogo, ritiro_giorno: F.giorno, ritiro_fascia: F.fascia || null,
     note: F.note || null, canale: F.canale, pagato: F.pagato, acconto: F.acconto || 0,
   };
@@ -279,9 +303,12 @@ const CSS = `<style>
 .po-v{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #e5e1d8;border-radius:10px;padding:7px 9px;font-size:14px}
 .po-v.on{border-color:#2b1d0e;background:#fbf7ef}
 .po-v small{color:#777}
-.po-q{display:flex;align-items:center;gap:8px}
+.po-q{display:flex;align-items:center;gap:6px}
 .po-q button{width:38px;height:38px;border-radius:50%;border:1px solid #cfc8b8;background:#fff;font-size:20px;line-height:1;cursor:pointer}
-.po-q b{min-width:18px;text-align:center}
+.po-n{width:54px;height:38px;text-align:center;font-size:17px;font-weight:700;border:1px solid #cfc8b8;border-radius:8px;-moz-appearance:textfield}
+.po-n::-webkit-outer-spin-button,.po-n::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.po-sconto{display:flex;gap:8px;align-items:center}.po-sconto input{width:110px;padding:9px;border:1px solid #d8d3c8;border-radius:8px;font-size:15px}
+.po-nuovo{border-color:#2b6cb0;box-shadow:0 0 0 2px rgba(43,108,176,.15)}
 .po-lib{display:grid;grid-template-columns:1fr 80px 60px;gap:6px;margin:4px 0}
 .po-lib input,.po-pag input[type=number]{padding:8px;border:1px solid #d8d3c8;border-radius:8px;font-size:14px;width:100%;box-sizing:border-box}
 .po-pag{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:8px 0}.po-pag label{display:flex;align-items:center;gap:6px}

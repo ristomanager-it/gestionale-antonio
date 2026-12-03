@@ -234,6 +234,7 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#7a6a55}
     <div id="righe"><p class="picc" style="margin:0">Il carrello è vuoto: scegliete qui sopra cosa ordinare.</p></div>
     <div class="tot"><span>Totale</span><span id="totale">0,00 €</span></div>
     <input class="campo" id="nome" placeholder="Nome e cognome" autocomplete="name">
+    <input class="campo" id="telefono" type="tel" placeholder="Telefono" autocomplete="tel">
     <div class="scelta" id="ritiro"><button type="button" class="on" data-v="Campo Antico"><b>Ritiro a Campo Antico</b><br>Via Amerina km 5,500, Orte</button><button type="button" data-v="Trattoria dell’Aquila"><b>Ritiro alla Trattoria dell’Aquila</b><br>Via Lazio 4/b, Orte</button></div>
     <div id="quando"><p class="picc" id="quando-txt" style="margin:12px 0 4px">Quando passate a ritirare?</p>
     <select class="campo" id="giorno" style="margin-top:0"></select>
@@ -260,6 +261,7 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#7a6a55}
 <script>
 (function(){
   var WA = "393759907993";
+  var SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1aGNzY3B2aHlwb2FwbGNtdGprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM4MjY4MjgsImV4cCI6MjA3OTQwMjgyOH0.q9zAs0oh8F1-whtORHBIORF5jIn1NTS3LvSMWleP0a0";
   var $ = function(id){ return document.getElementById(id); };
   var eur = function(n){ return n.toFixed(2).replace(".", ",") + " €"; };
   var esc = function(t){ return String(t).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); };
@@ -276,11 +278,12 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#7a6a55}
     for (; d <= fine; d.setDate(d.getDate() + 1)) { if (d.getMonth() === 11 && (d.getDate() === 25)) continue; out.push(new Date(d)); }
     return out;
   }
+  function iso(d){ return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function etiGiorno(d){ return GG[d.getDay()] + " " + d.getDate() + " " + MM[d.getMonth()]; }
   function disegnaFasce(){
     var asp = righe().some(function(r){ return r.cat === "asporto"; }), sel = $("giorno"); // 28/11: asporto solo il 31/12; panettoni e bottiglie dal 5/12 con un giorno di anticipo (Antonio)
-    if (asp) { sel.innerHTML = "<option>giovedì 31 dicembre</option>"; sel.disabled = true; $("quando-txt").textContent = "Con il cenone da asporto si ritira tutto il 31 dicembre: scegliete l’orario."; }
-    else if (sel.disabled || !sel.options.length) { sel.disabled = false; sel.innerHTML = giorni().map(function(d){ return "<option>" + etiGiorno(d) + "</option>"; }).join(""); $("quando-txt").textContent = "Quando passate a ritirare?"; }
+    if (asp) { sel.innerHTML = "<option value=\"" + new Date().getFullYear() + "-12-31\">giovedì 31 dicembre</option>"; sel.disabled = true; $("quando-txt").textContent = "Con il cenone da asporto si ritira tutto il 31 dicembre: scegliete l’orario."; }
+    else if (sel.disabled || !sel.options.length) { sel.disabled = false; sel.innerHTML = giorni().map(function(d){ return "<option value=\"" + iso(d) + "\">" + etiGiorno(d) + "</option>"; }).join(""); $("quando-txt").textContent = "Quando passate a ritirare?"; }
     var L = asp ? FASCE_31 : FASCE;
     if (L.indexOf(fascia) < 0) fascia = "";
     $("fasce").innerHTML = L.map(function(f){ return '<button type="button" class="' + (f === fascia ? "on" : "") + '">' + f + "</button>"; }).join("");
@@ -319,14 +322,28 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#7a6a55}
     if (!R.length) { err.textContent = "Scegliete almeno un prodotto."; err.hidden = false; return; }
     var nome = $("nome").value.trim();
     if (!nome) { err.textContent = "Scrivete il vostro nome e cognome."; err.hidden = false; $("nome").focus(); return; }
+    var telefono = $("telefono").value.trim();
+    if (telefono.replace(/\D/g, "").length < 6) { err.textContent = "Scrivete il vostro numero di telefono."; err.hidden = false; $("telefono").focus(); return; }
     if (!fascia) { err.textContent = "Scegliete l’orario di ritiro."; err.hidden = false; return; }
     var tot = 0, asp = 0, t = "Buongiorno, vorrei ordinare dallo Speciale Feste:\n";
     R.forEach(function(r){ tot += r.n * r.prezzo; if (r.cat === "asporto") asp += r.n; t += "• " + r.n + " × " + r.nome + (r.cat === "asporto" ? " (persone)" : "") + " — " + eur(r.n * r.prezzo) + "\n"; });
     if (asp >= 6) t += "• 1 × Prosecco Valdobbiadene DOCG — omaggio\n";
-    t += "Totale: " + eur(tot) + "\nRitiro: " + ritiro + ", " + $("giorno").value + ", " + fascia + "\nNome: " + nome;
+    t += "Totale: " + eur(tot) + "\nRitiro: " + ritiro + ", " + $("giorno").selectedOptions[0].textContent + ", " + fascia + "\nNome: " + nome;
     var note = $("note").value.trim(); if (note) t += "\nNote: " + note;
+    t += "\nTelefono: " + telefono;
     try { rfEvento("Lead", { value: Math.round(tot), currency: "EUR", tipo: "ordine" }, true); } catch (x) {}
-    location.href = "https://wa.me/" + WA + "?text=" + encodeURIComponent(t);
+    var vai = function(){ location.href = "https://wa.me/" + WA + "?text=" + encodeURIComponent(t); };
+    var bt = $("invia"); bt.disabled = true; bt.textContent = "Invio…";
+    var corpo = { p_azienda: "b331365f-17db-4dda-aa2f-77a09427fe42", p_nome: nome, p_telefono: telefono,
+      p_righe: R.map(function(r){ return { cat: r.cat, nome: r.cat === "panettoni" ? r.nome.replace("Panettone · ", "") : r.nome, prezzo: r.prezzo, n: r.n }; }),
+      p_luogo: ritiro, p_giorno: $("giorno").value, p_fascia: fascia, p_note: note || null };
+    var fatto = false, fine = function(){ if (!fatto) { fatto = true; vai(); } };
+    setTimeout(fine, 4000);
+    try {
+      fetch("https://cuhcscpvhypoaplcmtjk.supabase.co/rest/v1/rpc/preordine_dal_sito", { method: "POST",
+        headers: { "Content-Type": "application/json", apikey: SB_ANON, Authorization: "Bearer " + SB_ANON },
+        body: JSON.stringify(corpo), keepalive: true }).then(fine, fine);
+    } catch (x) { fine(); }
   };
   ridisegna();
 })();
