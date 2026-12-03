@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Ordina dal tavolo</title>
+<link rel="icon" href="assets/favicon-192.png?v=9" />
+<!-- rf-senza-contatore: pagina d ordine al tavolo dal QR, non e una landing -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  /* Pagina cliente della formula a prezzo fisso (all you can eat): si apre dal QR del tavolo.
+     Le regole le controlla il database (ayce_invia): qui si mostrano soltanto. */
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{--nori:#13201b;--sal:#f2673a;--bg:#f6f2ea;--card:#fff;--line:#e6dfd3;--mut:#6b726c;--ok:#2f7d4f}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,"Noto Sans SC",sans-serif;background:var(--bg);color:var(--nori);min-height:100vh}
+  .wrap{max-width:560px;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .testa{background:var(--nori);color:#efe9de;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;position:sticky;top:0;z-index:5}
+  .r1{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .r1 h1{font-size:18px;font-weight:800}
+  .r1 small{display:block;font-size:13px;color:#a9b3ab;font-weight:500}
+  .lingue{display:flex;gap:4px}
+  .lingue button{background:#22332c;color:#efe9de;border:1px solid #33453d;border-radius:999px;padding:6px 10px;font-size:13px;min-height:34px}
+  .lingue button.on{background:#efe9de;color:var(--nori)}
+  .giro{margin-top:12px;display:flex;justify-content:space-between;font-size:14px}
+  .meter{height:8px;background:#2b3c35;border-radius:99px;overflow:hidden;margin-top:6px}
+  .meter i{display:block;height:100%;background:var(--sal);transition:width .2s}
+  .attesa{margin-top:8px;font-size:13px;color:#f8c4ae}
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:var(--bg);position:sticky;top:var(--th,118px);z-index:4;border-bottom:1px solid var(--line)}
+  .tabs button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;min-height:38px}
+  .tabs button.on{background:var(--nori);color:#fff;border-color:var(--nori)}
+  .sez{padding:14px 14px 0}
+  .sez h2{font-size:16px;margin:6px 2px 8px}
+  .piatto{background:var(--card);border-radius:14px;padding:12px;margin-bottom:8px;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center}
+  .piatto.off{opacity:.5}
+  .foto{width:56px;height:56px;border-radius:12px;background:radial-gradient(circle,var(--sal) 0 28%,#fff 29% 50%,var(--nori) 51%);background-size:cover;background-position:center}
+  .nome{font-weight:700;font-size:15px}
+  .num{color:var(--mut);font-weight:600;margin-right:4px}
+  .det{font-size:13px;color:var(--mut);margin-top:2px}
+  .chip{display:inline-block;font-size:12px;border-radius:999px;padding:1px 8px;margin-top:4px;margin-right:4px;background:#efe9de}
+  .chip.p{background:var(--sal);color:#fff}
+  .chip.x{background:#1d3557;color:#fff}
+  .q{display:flex;align-items:center;gap:6px}
+  .q button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:20px;font-weight:700;color:var(--nori)}
+  .q button:disabled{opacity:.3}
+  .q b{min-width:18px;text-align:center;font-size:16px}
+  .barra{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:6}
+  .barra .in{max-width:560px;margin:0 auto;display:flex;gap:10px;align-items:center}
+  .barra .info{flex:1;font-size:13px;color:var(--mut)}
+  .barra .info b{color:var(--nori);font-size:15px;display:block}
+  .invia{background:var(--sal);color:#fff;border:0;border-radius:12px;padding:14px 18px;font-size:16px;font-weight:800;min-height:48px}
+  .invia:disabled{background:#c9c2b7}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--nori);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;max-width:92%;z-index:9;display:none}
+  .err{max-width:420px;margin:80px auto;text-align:center;padding:24px;font-size:16px;color:#475569}
+  .storico{padding:14px}
+  .storico h3{font-size:14px;margin:12px 2px 6px;color:var(--mut)}
+  .storico .r{background:#fff;border-radius:10px;padding:9px 12px;margin-bottom:6px;display:flex;justify-content:space-between;font-size:14px}
+  .st{font-size:12px;color:var(--mut)}
+  .st.pronto,.st.servito{color:var(--ok);font-weight:700}
+</style>
+</head>
+<body>
+<div id="root"><div class="err">…</div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  var URL_SB = "https://cuhcscpvhypoaplcmtjk.supabase.co";
+  var ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1aGNzY3B2aHlwb2FwbGNtdGprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM4MjY4MjgsImV4cCI6MjA3OTQwMjgyOH0.q9zAs0oh8F1-whtORHBIORF5jIn1NTS3LvSMWleP0a0";
+  var supa = window.supabase.createClient(URL_SB, ANON);
+  var root = document.getElementById("root");
+  var token = new URLSearchParams(location.search).get("t") || "";
+
+  var T = {
+    it: { giro: "Giro", di: "di", piatti: "piatti", prossimo: "Prossimo giro tra", pronto: "Puoi ordinare il prossimo giro",
+      invia: "Invia giro", inviaFuori: "Invia ordine", carrello: "Nel carrello", menu: "Menu", ordini: "I vostri ordini",
+      premium: "premium", max: "max", aPersona: "a persona", fuori: "a parte", finito: "finito", vuoto: "Aggiungi qualcosa dal menu",
+      qr_non_valido: "QR non valido. Chiedi al personale.", tavolo_chiuso: "Il tavolo è chiuso. Grazie e a presto!",
+      attendi: "Aspetta la fine del conto alla rovescia per il prossimo giro", troppi: "Troppi piatti per questo giro: massimo",
+      limite_premium: "Limite raggiunto per", restano: "ne restano", giri_finiti: "Avete finito i giri della formula",
+      tempo_finito: "Il tempo della formula è finito", inviato: "Giro inviato in cucina", inviatoFuori: "Ordine inviato",
+      errore: "Errore, riprova", sempre: "Bevande e dolci si ordinano sempre", nessuno: "Ancora nessun ordine", extra: "Fuori formula" },
+    en: { giro: "Round", di: "of", piatti: "dishes", prossimo: "Next round in", pronto: "You can order the next round",
+      invia: "Send round", inviaFuori: "Send order", carrello: "In cart", menu: "Menu", ordini: "Your orders",
+      premium: "premium", max: "max", aPersona: "per person", fuori: "extra", finito: "sold out", vuoto: "Add something from the menu",
+      qr_non_valido: "Invalid QR. Please ask the staff.", tavolo_chiuso: "This table is closed. Thank you!",
+      attendi: "Please wait for the countdown before the next round", troppi: "Too many dishes for this round: max",
+      limite_premium: "Limit reached for", restano: "left", giri_finiti: "You have used all the rounds",
+      tempo_finito: "The time for this formula is over", inviato: "Round sent to the kitchen", inviatoFuori: "Order sent",
+      errore: "Error, please try again", sempre: "Drinks and desserts can be ordered anytime", nessuno: "No orders yet", extra: "Extra" },
+    zh: { giro: "第", di: "/", piatti: "道菜", prossimo: "下一轮还有", pronto: "可以点下一轮了",
+      invia: "下单本轮", inviaFuori: "下单", carrello: "购物车", menu: "菜单", ordini: "已点菜品",
+      premium: "精选", max: "每人限", aPersona: "份", fuori: "另付", finito: "售罄", vuoto: "请从菜单中选择",
+      qr_non_valido: "二维码无效，请联系服务员。", tavolo_chiuso: "本桌已结账，谢谢光临！",
+      attendi: "请等待倒计时结束再点下一轮", troppi: "本轮菜品过多，最多",
+      limite_premium: "已达上限：", restano: "剩余", giri_finiti: "轮数已用完",
+      tempo_finito: "用餐时间已到", inviato: "本轮已发送到厨房", inviatoFuori: "已下单",
+      errore: "出错了，请重试", sempre: "饮料和甜点随时可点", nessuno: "暂无订单", extra: "另付" }
+  };
+  var lingua = "it";
+  try { lingua = localStorage.getItem("ayce_lingua") || ((navigator.language || "").indexOf("zh") === 0 ? "zh" : (navigator.language || "").indexOf("it") === 0 ? "it" : "en"); } catch (e) {}
+  if (!T[lingua]) lingua = "it";
+  function t(k) { return T[lingua][k] || T.it[k] || k; }
+
+  var S = null, carrello = {}, catAttiva = null, vista = "menu", fineAttesa = 0, invio = false;
+
+  function esc(x) { return String(x == null ? "" : x).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function nomeP(p) { return (p[lingua] && p[lingua].nome) || p.nome; }
+  function descrP(p) { return (p[lingua] && p[lingua].descr) || (lingua === "it" ? p.descr : "") || ""; }
+  function nomeC(c) { return c[lingua] || c.nome; }
+  function toast(m) { var el = document.getElementById("toast"); el.textContent = m; el.style.display = "block"; clearTimeout(toast._t); toast._t = setTimeout(function () { el.style.display = "none"; }, 3200); }
+  function euro(n) { return Number(n).toFixed(2).replace(".", ",") + " €"; }
+
+  function piattiCarrello(soloInclusi) {
+    var n = 0;
+    S.piatti.forEach(function (p) { var q = carrello[p.id] || 0; if (!q) return; if (!soloInclusi || p.ruolo !== "fuori") n += q; });
+    return n;
+  }
+  function restoPremium(p) {
+    if (p.ruolo !== "premium" || !p.limite) return Infinity;
+    return p.limite * S.persone - (Number(S.ordinati[p.id]) || 0);
+  }
+  function inAttesa() { return Date.now() < fineAttesa; }
+  function giriFiniti() { return S.formula.giri_max && S.giri_fatti >= S.formula.giri_max; }
+
+  function puoAggiungere(p) {
+    if (!p.disponibile) return false;
+    if (p.ruolo === "fuori") return true;
+    if (inAttesa() || giriFiniti()) return false;
+    if (piattiCarrello(true) >= S.formula.piatti_giro) return false;
+    if ((carrello[p.id] || 0) >= restoPremium(p)) return false;
+    return true;
+  }
+
+  function errore(r) {
+    var k = r.errore;
+    if (k === "troppi") return t("troppi") + " " + r.limite;
+    if (k === "limite_premium") return t("limite_premium") + " " + r.piatto + " (" + t("restano") + " " + r.restano + ")";
+    return t(k) || t("errore");
+  }
+
+  async function carica() {
+    var res = await supa.rpc("ayce_stato", { p_token: token });
+    if (res.error || !res.data) { root.innerHTML = '<div class="err">' + esc(t("errore")) + "</div>"; return; }
+    if (res.data.errore) { S = null; root.innerHTML = '<div class="err">' + esc(t(res.data.errore)) + "</div>"; return; }
+    S = res.data;
+    fineAttesa = Date.now() + (S.attesa_sec || 0) * 1000;
+    if (!catAttiva && S.categorie.length) catAttiva = S.categorie[0].id;
+    disegna();
+  }
+
+  function testa() {
+    var nIncl = piattiCarrello(true), lim = S.formula.piatti_giro || 1;
+    var giroN = S.giri_fatti + 1;
+    var giroTxt = lingua === "zh" ? t("giro") + giroN + "轮" + (S.formula.giri_max ? " / " + S.formula.giri_max : "")
+      : t("giro") + " " + giroN + (S.formula.giri_max ? " " + t("di") + " " + S.formula.giri_max : "");
+    return '<div class="testa" id="testa"><div class="r1"><div><h1>' + esc(S.locale) + "</h1><small>" + esc(S.tavolo) + " · " + esc(S.formula.nome) + "</small></div>" +
+      '<div class="lingue">' + ["it", "en", "zh"].map(function (l) { return '<button data-l="' + l + '" class="' + (l === lingua ? "on" : "") + '">' + { it: "IT", en: "EN", zh: "中文" }[l] + "</button>"; }).join("") + "</div></div>" +
+      '<div class="giro"><span>' + esc(giroTxt) + '</span><b id="cnt">' + nIncl + " / " + lim + " " + esc(t("piatti")) + "</b></div>" +
+      '<div class="meter"><i style="width:' + Math.min(100, Math.round(nIncl / lim * 100)) + '%"></i></div>' +
+      '<div class="attesa" id="attesa"></div></div>';
+  }
+
+  function schedaPiatto(p) {
+    var q = carrello[p.id] || 0, chips = "";
+    if (p.ruolo === "premium") chips += '<span class="chip p">' + esc(t("premium")) + "</span>";
+    if (p.limite) chips += '<span class="chip">' + esc(t("max")) + " " + p.limite + " " + esc(t("aPersona")) + "</span>";
+    if (p.ruolo === "fuori" && p.prezzo != null) chips += '<span class="chip x">' + euro(p.prezzo) + "</span>";
+    if (!p.disponibile) chips += '<span class="chip">' + esc(t("finito")) + "</span>";
+    var det = [p.pezzi ? p.pezzi + " pz" : "", descrP(p)].filter(Boolean).join(" · ");
+    var sec = lingua !== "it" ? '<div class="det">' + esc(p.nome) + "</div>" : "";
+    return '<div class="piatto' + (p.disponibile ? "" : " off") + '"><div class="foto"' + (p.foto ? ' style="background-image:url(' + encodeURI(p.foto) + ')"' : "") + "></div>" +
+      '<div><div class="nome"><span class="num">' + esc(p.num || "") + "</span>" + esc(nomeP(p)) + "</div>" + sec +
+      (det ? '<div class="det">' + esc(det) + "</div>" : "") + chips + "</div>" +
+      '<div class="q"><button data-m="' + p.id + '"' + (q ? "" : " disabled") + '>−</button><b>' + q + '</b><button data-p="' + p.id + '"' + (puoAggiungere(p) ? "" : " disabled") + ">+</button></div></div>";
+  }
+
+  function disegna() {
+    if (!S) return;
+    var y = window.scrollY;
+    var tabs = '<div class="tabs" id="tabs">' + S.categorie.map(function (c) { return '<button data-c="' + c.id + '" class="' + (vista === "menu" && c.id === catAttiva ? "on" : "") + '">' + esc(nomeC(c)) + "</button>"; }).join("") +
+      '<button data-v="ordini" class="' + (vista === "ordini" ? "on" : "") + '">' + esc(t("ordini")) + "</button></div>";
+    var corpo = "";
+    if (vista === "menu") {
+      var c = S.categorie.find(function (x) { return x.id === catAttiva; }) || S.categorie[0];
+      var lista = S.piatti.filter(function (p) { return p.cat === c.id; });
+      corpo = '<div class="sez"><h2>' + esc(nomeC(c)) + "</h2>" + lista.map(schedaPiatto).join("") +
+        '<p class="det" style="text-align:center;margin:10px 0 4px">' + esc(t("sempre")) + "</p></div>";
+    } else {
+      var per = {};
+      S.storico.forEach(function (r) { var k = r.giro ? r.giro : 0; (per[k] = per[k] || []).push(r); });
+      var chiavi = Object.keys(per).map(Number).sort(function (a, b) { return b - a; });
+      corpo = '<div class="storico">' + (chiavi.length ? chiavi.map(function (k) {
+        var tit = k ? (lingua === "zh" ? t("giro") + k + "轮" : t("giro") + " " + k) : t("extra");
+        return "<h3>" + esc(tit) + "</h3>" + per[k].map(function (r) { return '<div class="r"><span>' + r.q + " × " + esc(r.nome) + '</span><span class="st ' + esc(r.stato) + '">' + esc(r.stato.replace("_", " ")) + "</span></div>"; }).join("");
+      }).join("") : '<p class="det">' + esc(t("nessuno")) + "</p>") + "</div>";
+    }
+    var nTot = piattiCarrello(false), nIncl = piattiCarrello(true);
+    var bloccato = nTot === 0 || invio || (nIncl > 0 && (inAttesa() || giriFiniti()));
+    var barra = '<div class="barra"><div class="in"><div class="info">' + esc(t("carrello")) + "<b>" + nTot + " " + esc(t("piatti")) + "</b></div>" +
+      '<button class="invia" id="invia"' + (bloccato ? " disabled" : "") + ">" + esc(nIncl ? t("invia") : t("inviaFuori")) + "</button></div></div>";
+    root.innerHTML = '<div class="wrap">' + testa() + tabs + corpo + "</div>" + barra;
+    var th = document.getElementById("testa"); if (th) document.documentElement.style.setProperty("--th", th.offsetHeight + "px");
+    window.scrollTo(0, y);
+    aggiornaAttesa();
+  }
+
+  function aggiornaAttesa() {
+    var el = document.getElementById("attesa"); if (!el || !S) return;
+    if (giriFiniti()) { el.textContent = t("giri_finiti"); return; }
+    var s = Math.max(0, Math.ceil((fineAttesa - Date.now()) / 1000));
+    if (s > 0) el.textContent = t("prossimo") + " " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    else el.textContent = S.giri_fatti > 0 ? t("pronto") : "";
+  }
+
+  root.addEventListener("click", async function (e) {
+    var b = e.target.closest("button"); if (!b || !S) return;
+    if (b.dataset.l) { lingua = b.dataset.l; try { localStorage.setItem("ayce_lingua", lingua); } catch (_) {} document.documentElement.lang = lingua; disegna(); return; }
+    if (b.dataset.c) { vista = "menu"; catAttiva = b.dataset.c; disegna(); window.scrollTo(0, 0); return; }
+    if (b.dataset.v) { vista = b.dataset.v; await carica(); window.scrollTo(0, 0); return; }
+    if (b.dataset.p) { var p = S.piatti.find(function (x) { return x.id === b.dataset.p; }); if (p && puoAggiungere(p)) { carrello[p.id] = (carrello[p.id] || 0) + 1; disegna(); } return; }
+    if (b.dataset.m) { var id = b.dataset.m; if (carrello[id]) { carrello[id]--; if (!carrello[id]) delete carrello[id]; disegna(); } return; }
+    if (b.id === "invia") {
+      var righe = Object.keys(carrello).map(function (k) { return { p: k, q: carrello[k] }; });
+      if (!righe.length) { toast(t("vuoto")); return; }
+      var conInclusi = piattiCarrello(true) > 0;
+      invio = true; disegna();
+      var res = await supa.rpc("ayce_invia", { p_token: token, p_righe: righe });
+      invio = false;
+      if (res.error || !res.data) { toast(t("errore")); disegna(); return; }
+      if (res.data.errore) { toast(errore(res.data)); if (res.data.errore === "attendi") fineAttesa = Date.now() + res.data.attesa_sec * 1000; await carica(); return; }
+      carrello = {}; S = res.data; fineAttesa = Date.now() + (S.attesa_sec || 0) * 1000;
+      toast(conInclusi ? t("inviato") : t("inviatoFuori")); disegna();
+    }
+  });
+
+  setInterval(function () {
+    aggiornaAttesa();
+    if (S && fineAttesa && Date.now() >= fineAttesa && Date.now() - fineAttesa < 1100) disegna();
+  }, 1000);
+  setInterval(function () { if (S && !invio && document.visibilityState === "visible") carica(); }, 30000);
+
+  document.documentElement.lang = lingua;
+  if (!token) root.innerHTML = '<div class="err">' + esc(t("qr_non_valido")) + "</div>"; else carica();
+})();
+</script>
+</body>
+</html>
