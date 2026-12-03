@@ -67,7 +67,7 @@ function inCucina(o) { const s = S.comande[o.comanda_id]; return s === "in_corso
 function disegna() {
   const vis = S.ordini.filter((o) => S.annullati || o.stato_ordine !== "annullato");
   const attivi = S.ordini.filter((o) => o.stato_ordine !== "annullato");
-  const daPagare = attivi.filter((o) => o.stato_pagamento !== "pagato").reduce((s, o) => s + Number(o.totale || 0), 0);
+  const daPagare = attivi.filter((o) => o.stato_pagamento !== "pagato").reduce((s, o) => s + Number(o.totale || 0) - Number(o.pagato_importo || 0), 0);
   document.getElementById("oaK").innerHTML = '<div><b>' + attivi.length + '</b><span>ordini</span></div>'
     + '<div><b>' + attivi.filter((o) => o.tipo_consegna === "domicilio").length + '</b><span>🛵 consegne</span></div>'
     + '<div><b>' + eur(attivi.reduce((s, o) => s + Number(o.totale || 0), 0)) + '</b><span>totale</span></div>'
@@ -99,7 +99,9 @@ function card(o) {
   else if (o.stato_ordine === "consegnato") stati.push('<span class="oa-b ok">' + (o.tipo_consegna === "domicilio" ? "consegnato" : "ritirato") + '</span>');
   else if (o.stato_consegna === "pronto") stati.push('<span class="oa-b ok">pronto</span>');
   else if (inCucina(o)) stati.push('<span class="oa-b cu">in cucina</span>');
-  stati.push(o.stato_pagamento === "pagato" ? '<span class="oa-b ok">pagato</span>' : '<span class="oa-b no">da pagare</span>');
+  stati.push(o.stato_pagamento === "pagato" ? '<span class="oa-b ok">pagato</span>'
+    : o.stato_pagamento === "da_integrare" ? '<span class="oa-b no">da integrare ' + eur(Number(o.totale) - Number(o.pagato_importo || 0)) + '</span>'
+    : '<span class="oa-b no">da pagare</span>');
   if (o.modificato_cliente_il) stati.push('<span class="oa-b mod">✏️ modificato</span>');
   return '<div class="oa-card ' + o.tipo_consegna + (o.stato_ordine === "annullato" ? " annullato" : "") + '" data-id="' + o.id + '">'
     + '<div class="oa-c1"><span>' + (ICONA[o.tipo_consegna] || "📦") + " " + esc(o.cliente_nome || "Cliente") + '</span><b>' + eur(o.totale) + '</b></div>'
@@ -185,7 +187,7 @@ function apri(id) {
     + (o.tipo_consegna === "domicilio" && ind ? '<div class="oa-m"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ind) + '">📍 ' + esc(ind) + '</a>' + (o.campanello ? " · campanello " + esc(o.campanello) : "") + (o.piano ? " · piano " + esc(o.piano) : "") + '</div>' : "")
     + r.map((x) => '<div class="oa-r"><span>' + x.quantita + " × " + esc(x.nome_prodotto) + (x.testo_opzioni ? ' <small>(' + esc(x.testo_opzioni) + ')</small>' : "") + (x.note ? ' <small class="oa-nota">' + esc(x.note) + '</small>' : "") + '</span><span>' + eur(x.quantita * x.prezzo_unitario) + '</span></div>').join("")
     + (Number(o.costo_consegna) ? '<div class="oa-r"><span>Consegna</span><span>' + eur(o.costo_consegna) + '</span></div>' : "")
-    + '<div class="oa-r oa-tot"><span>Totale · ' + (o.stato_pagamento === "pagato" ? "pagato" : "da pagare") + '</span><b>' + eur(o.totale) + '</b></div>'
+    + '<div class="oa-r oa-tot"><span>Totale · ' + (o.stato_pagamento === "pagato" ? "pagato" : o.stato_pagamento === "da_integrare" ? "pagati " + eur(o.pagato_importo) + ", da integrare " + eur(Number(o.totale) - Number(o.pagato_importo || 0)) : "da pagare") + '</span><b>' + eur(o.totale) + '</b></div>'
     + (o.allergie_note ? '<div class="oa-nota-box">⚠️ ' + esc(o.allergie_note) + '</div>' : "")
     + (o.note_consegna ? '<div class="oa-nota-box">📝 ' + esc(o.note_consegna) + '</div>' : "")
     + (o.modificato_cliente_il ? '<div class="oa-m">✏️ Modificato dal cliente il ' + new Date(o.modificato_cliente_il).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + '</div>' : "")
@@ -193,7 +195,7 @@ function apri(id) {
     + (!chiuso && cs === "aperta" ? b("cucina", "🔥 Manda in cucina", "green") : "")
     + (!chiuso && o.stato_consegna !== "pronto" ? b("pronto", "✓ Pronto") : "")
     + (!chiuso ? b("consegnato", o.tipo_consegna === "domicilio" ? "🛵 Consegnato" : "📦 Ritirato", "green") : "")
-    + (o.stato_pagamento !== "pagato" && o.stato_ordine !== "annullato" ? b("pagato", "€ Pagato") : "")
+    + (o.stato_pagamento !== "pagato" && o.stato_ordine !== "annullato" ? b("pagato", o.stato_pagamento === "da_integrare" ? "€ Differenza incassata" : "€ Pagato") : "")
     + (o.cliente_telefono ? '<a class="app-button small gray" target="_blank" rel="noopener" href="https://wa.me/' + tel(o.cliente_telefono) + '?text=' + encodeURIComponent(msg) + '">💬 Link al cliente</a>' : "")
     + '<a class="app-button small gray" target="_blank" rel="noopener" href="' + esc(link) + '">🔗 Pagina ordine</a>'
     + (o.stato_ordine === "annullato" ? b("riapri", "↩ Riapri", "gray") : !chiuso ? b("annulla", "✕ Annulla", "gray") : "")
