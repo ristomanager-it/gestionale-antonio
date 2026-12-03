@@ -1110,6 +1110,7 @@ function isProIntent(text) {
   return PRO_RE.test(t);
 }
 function isMetaIntent(text) {
+  if (/lista (della |per la )?spesa|fare (la )?spesa|spesa (dei|per i) banchett|cosa (devo|c'?è da) (ordinare|comprare)|da ordinare|da comprare/i.test(text || "")) return false; // 03/12: la lista della spesa è del Tony generale, non delle campagne
   if (RE_SONDAGGI.test(text || "")) return false; // il sondaggio ha il suo specialista anche se si parla di promo
   const t = " " + (text || "").toLowerCase() + " ";
   // 11/11/2026: anche "fammi un post" va allo specialista, che ora sa preparare e pubblicare i post della pagina
