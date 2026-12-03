@@ -1,0 +1,146 @@
+<!doctype html>
+<!-- rf-senza-contatore: modulo privato per candidati agenti, si apre solo con il link personale (id), non e' una landing -->
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Modulo d'interesse · Ristoflow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--or:#E07A2E;--scuro:#A44E12;--ink:#14161A;--mut:#4E4A44;--box:#FBFAF7;--line:#e5e0d4;--evid:#FCEBDC}
+*{box-sizing:border-box}
+body{margin:0;background:#EFEDE8;font-family:Inter,Arial,sans-serif;color:var(--ink);padding:16px;-webkit-text-size-adjust:100%}
+.foglio{max-width:640px;margin:0 auto;background:#fff;border-radius:14px;padding:22px 20px 18px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.testa{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:2px solid var(--or);padding-bottom:12px}
+.testa b{font-family:"Space Grotesk",Inter,sans-serif;font-size:16px}
+.testa p{margin:0;font-size:11px;font-weight:700;letter-spacing:1.2px;color:var(--scuro);text-align:right;line-height:1.4}
+h1{font-family:"Space Grotesk",Inter,sans-serif;font-size:26px;line-height:1.1;margin:16px 0 6px}
+.sub{font-size:14px;color:var(--mut);margin:0 0 6px;line-height:1.45}
+h2{font-family:"Space Grotesk",Inter,sans-serif;font-size:15px;color:var(--scuro);margin:18px 0 8px}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.campo{display:block}
+.campo span{display:block;font-size:12px;color:var(--mut);margin-bottom:4px;font-weight:500}
+input,textarea{width:100%;font-size:16px;padding:10px 4px;border:none;border-bottom:1px solid var(--ink);background:transparent;font-family:inherit;color:var(--ink);border-radius:0}
+textarea{border:1px solid var(--line);border-radius:8px;padding:10px;min-height:64px;resize:vertical;background:#fff}
+.box{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--box);margin-top:10px}
+.scelta{display:flex;align-items:center;gap:10px;font-size:15px;margin:8px 0;cursor:pointer}
+.scelta input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--or)}
+.riga{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px;margin:8px 0}
+.riga input.corto{width:70px;border:none;border-bottom:1px solid var(--ink);font-size:16px}
+.locali{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:6px}
+.locali label{display:inline-flex;align-items:center;gap:6px;font-size:15px;cursor:pointer}
+.locali input{width:18px;height:18px;margin:0;accent-color:var(--or)}
+.piede{font-size:12px;color:#6b665e;border-top:1px solid var(--line);margin-top:18px;padding-top:12px;line-height:1.45}
+button{width:100%;background:var(--or);color:#fff;border:none;border-radius:12px;padding:15px;font-size:17px;font-weight:700;margin-top:16px;cursor:pointer;font-family:inherit}
+button:disabled{opacity:.6}
+.errore{color:#b91c1c;font-size:14px;margin-top:10px;min-height:18px}
+.stato{text-align:center;padding:30px 10px}
+.stato h1{margin-top:0}
+.stato a.btn{display:inline-block;width:auto;padding:14px 22px;text-decoration:none;margin-top:14px}
+@media (max-width:480px){.due{grid-template-columns:1fr}.testa{flex-direction:column;align-items:flex-start}.testa p{text-align:left}h1{font-size:23px}}
+</style></head><body>
+<div class="foglio">
+  <div class="testa">
+    <b>Ristoflow</b>
+    <p>MODULO D'INTERESSE<br>DA COMPILARE DAL TELEFONO</p>
+  </div>
+
+  <div id="form-wrap">
+    <h1>Ci sto.</h1>
+    <p class="sub">Con questi dati vi carichiamo in Ristoflow e vi mandiamo l'accesso per impostare la password.</p>
+
+    <form id="modulo" novalidate>
+      <div class="due" style="margin-top:10px">
+        <label class="campo"><span>Nome</span><input name="nome" autocomplete="given-name" required></label>
+        <label class="campo"><span>Cognome</span><input name="cognome" autocomplete="family-name" required></label>
+        <label class="campo"><span>Telefono (WhatsApp)</span><input name="tel" type="tel" inputmode="tel" autocomplete="tel" required></label>
+        <label class="campo"><span>Email (per l'accesso)</span><input name="email" type="email" inputmode="email" autocomplete="email" required></label>
+        <label class="campo"><span>Zona in cui lavorate</span><input name="zona" required></label>
+        <label class="campo"><span>Cosa vendete oggi, e per chi</span><input name="vendite"></label>
+      </div>
+
+      <div class="box">
+        <h2 style="margin-top:0">Come volete partire</h2>
+        <label class="scelta"><input type="radio" name="partenza" value="segnalatore" checked> Segnalatore: porto i titolari, la presentazione la fa Antonio</label>
+        <label class="scelta"><input type="radio" name="partenza" value="venditore"> Voglio diventare venditore: mi iscrivo alla prima formazione entro il 15 dicembre</label>
+      </div>
+
+      <div class="box">
+        <h2 style="margin-top:0">La serata del 18 gennaio</h2>
+        <div class="riga">Quanti titolari pensate di portare? <input class="corto" name="titolari" type="number" inputmode="numeric" min="0"></div>
+        <p style="font-size:14px;color:var(--mut);margin:10px 0 0">Che tipo di locali?</p>
+        <div class="locali">
+          <label><input type="checkbox" name="locali" value="ristoranti"> Ristoranti</label>
+          <label><input type="checkbox" name="locali" value="pizzerie"> Pizzerie</label>
+          <label><input type="checkbox" name="locali" value="bar"> Bar</label>
+          <label><input type="checkbox" name="locali" value="hotel"> Hotel</label>
+          <label><input type="checkbox" name="locali" value="catering"> Catering</label>
+        </div>
+      </div>
+
+      <h2>La prima obiezione che vi aspettate da un titolare</h2>
+      <textarea name="obiezione"></textarea>
+
+      <h2>Cosa vi ha convinto stasera, e cosa no</h2>
+      <textarea name="convinto"></textarea>
+
+      <div class="errore" id="errore"></div>
+      <button type="submit" id="invia">Invia il modulo</button>
+    </form>
+    <p class="piede">I dati servono solo per caricarvi in Ristoflow e mandarvi l'accesso per impostare la password.</p>
+  </div>
+
+  <div id="esito" class="stato" style="display:none"></div>
+</div>
+
+<script>
+(function(){
+  var FN = "https://cuhcscpvhypoaplcmtjk.supabase.co/functions/v1/modulo-agente";
+  var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1aGNzY3B2aHlwb2FwbGNtdGprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM4MjY4MjgsImV4cCI6MjA3OTQwMjgyOH0.q9zAs0oh8F1-whtORHBIORF5jIn1NTS3LvSMWleP0a0";
+  var id = new URLSearchParams(location.search).get("id") || "";
+  var $ = function(s){ return document.querySelector(s); };
+
+  function chiama(corpo){
+    return fetch(FN, { method: "POST", headers: { "apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(corpo) })
+      .then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); });
+  }
+  function mostraErrore(msg){ $("#errore").textContent = msg; }
+  function fine(html){
+    $("#form-wrap").style.display = "none";
+    var e = $("#esito"); e.innerHTML = html; e.style.display = "block";
+  }
+
+  if (!id) { fine("<h1>Link non valido</h1><p class='sub'>Chiedi ad Antonio il link corretto.</p>"); return; }
+
+  chiama({ action: "info", id: id }).then(function(r){
+    if (!r.ok || !r.j.ok) { fine("<h1>Link non valido</h1><p class='sub'>Chiedi ad Antonio il link corretto.</p>"); return; }
+    if (r.j.nome) document.querySelector("#form-wrap h1").textContent = "Ci sto, " + r.j.nome + ".";
+  }).catch(function(){ fine("<h1>Errore di rete</h1><p class='sub'>Riprova tra poco.</p>"); });
+
+  $("#modulo").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    mostraErrore("");
+    var f = ev.target;
+    var v = function(n){ return f.elements[n] ? f.elements[n].value : ""; };
+    var locali = Array.prototype.map.call(f.querySelectorAll("input[name=locali]:checked"), function(x){ return x.value; });
+    var partenza = (f.querySelector("input[name=partenza]:checked") || {}).value || "segnalatore";
+    if (!v("nome").trim() || !v("cognome").trim() || !v("tel").trim() || !v("email").trim() || !v("zona").trim()) {
+      mostraErrore("Compila nome, cognome, telefono, email e zona."); return;
+    }
+    var btn = $("#invia"); btn.disabled = true; btn.textContent = "Invio in corso...";
+    chiama({
+      action: "submit", id: id, nome: v("nome"), cognome: v("cognome"), tel: v("tel"), email: v("email"),
+      zona: v("zona"), vendite: v("vendite"), partenza: partenza, titolari: v("titolari"), locali: locali,
+      obiezione: v("obiezione"), convinto: v("convinto")
+    }).then(function(r){
+      if (!r.ok || !r.j.ok) { btn.disabled = false; btn.textContent = "Invia il modulo"; mostraErrore(r.j && r.j.error ? r.j.error : "Qualcosa non è andato. Riprova."); return; }
+      if (r.j.link_password) {
+        fine("<h1>Grazie " + r.j.nome + ".</h1><p class='sub'>Ora imposta la password per entrare in Ristoflow.</p><a class='btn' href='" + r.j.link_password + "'>Imposta la password</a>");
+        setTimeout(function(){ location.href = r.j.link_password; }, 2500);
+      } else {
+        fine("<h1>Grazie " + r.j.nome + ".</h1><p class='sub'>Il modulo è arrivato. Controlla la tua email per impostare la password e entrare in Ristoflow.</p>");
+      }
+    }).catch(function(){ btn.disabled = false; btn.textContent = "Invia il modulo"; mostraErrore("Errore di rete. Riprova."); });
+  });
+})();
+</script>
+</body></html>
