@@ -236,7 +236,7 @@ async function nuovoOrdine() {
   const { data: menus } = await sb().from("menu").select("id, nome, sede_id, ritiro_attivo, consegna_attiva").eq("azienda_id", aid).eq("ordinabile", true).order("nome");
   if (!(menus || []).length) { alert("Nessun menu ordinabile: attivalo nel Menu Builder."); return; }
   const pref = menus.find((m) => /asporto|delivery/i.test(m.nome)) || menus.find((m) => m.ritiro_attivo || m.consegna_attiva) || menus[0];
-  const F = { menu: pref.id, tipo: "asporto", q: {}, voci: [], cat: {}, cerca: "", nome: "", telefono: "", indirizzo: "", costo: 0, giorno: S.giorno, ora: "", note: "" };
+  const F = { menu: pref.id, tipo: "asporto", q: {}, voci: [], cat: {}, cerca: "", nome: "", telefono: "", indirizzo: "", costo: 0, giorno: S.giorno, ora: "", note: "", prezzi: {} };
   async function caricaVoci() {
     const [v, c] = await Promise.all([
       sb().from("menu_voci").select("id, nome, nome_snapshot, prezzo, prezzo_override, categoria_id, ordine, no_domicilio, attivo, visibile, disponibile").eq("menu_id", F.menu).order("ordine"),
@@ -246,7 +246,8 @@ async function nuovoOrdine() {
     F.cat = {}; (c.data || []).forEach((x, i) => (F.cat[x.id] = { nome: x.nome, ord: x.ordine ?? i }));
   }
   await caricaVoci();
-  const prezzo = (v) => Number(v.prezzo_override ?? v.prezzo) || 0;
+  const listino = (v) => Number(v.prezzo_override ?? v.prezzo) || 0;
+  const prezzo = (v) => F.prezzi[v.id] ?? listino(v);
   const leggi = () => { const g = (id) => (document.getElementById(id)?.value || "").trim();
     F.nome = g("onNome"); F.telefono = g("onTel"); F.indirizzo = g("onInd"); F.costo = Number(g("onCosto").replace(",", ".")) || 0; F.giorno = g("onGiorno") || F.giorno; F.ora = g("onOra"); F.note = g("onNote"); };
   function disegnaForm() {
@@ -266,7 +267,7 @@ async function nuovoOrdine() {
       + '<div class="oa-due"><input id="onGiorno" class="oa-in" type="date" value="' + F.giorno + '"><select id="onOra" class="oa-in"><option value="">Orario *</option>' + ore.map((h) => '<option' + (h === F.ora ? " selected" : "") + '>' + h + '</option>').join("") + '</select></div>'
       + '<input id="onCerca" class="oa-in" placeholder="🔎 Cerca piatto…" value="' + esc(F.cerca) + '">'
       + '<div class="oa-voci">' + (ordCat.map((c) => '<div class="oa-cat">' + esc((F.cat[c] || {}).nome || "Altro") + '</div>' + gruppi[c].map((v) => { const n = F.q[v.id] || 0;
-          return '<div class="oa-v' + (n ? " on" : "") + '"><div><div>' + esc(v.nome_snapshot || v.nome) + '</div><small>' + eur(prezzo(v)) + '</small></div><div class="oa-q"><button type="button" data-v="' + v.id + '" data-d="-1">−</button><input type="number" inputmode="numeric" min="0" data-vn="' + v.id + '" value="' + (n || "") + '" placeholder="0"><button type="button" data-v="' + v.id + '" data-d="1">+</button></div></div>'; }).join("")).join("") || '<p class="oa-m">Nessun piatto.</p>') + '</div>'
+          return '<div class="oa-v' + (n ? " on" : "") + '"><div><div>' + esc(v.nome_snapshot || v.nome) + '</div>' + (F.prezzi[v.id] != null ? '<small class="oa-pz mod" data-pz="' + v.id + '">✏️ ' + eur(prezzo(v)) + ' <s>' + eur(listino(v)) + '</s></small>' : '<small class="oa-pz" data-pz="' + v.id + '">' + eur(listino(v)) + ' ✏️</small>') + '</div><div class="oa-q"><button type="button" data-v="' + v.id + '" data-d="-1">−</button><input type="number" inputmode="numeric" min="0" data-vn="' + v.id + '" value="' + (n || "") + '" placeholder="0"><button type="button" data-v="' + v.id + '" data-d="1">+</button></div></div>'; }).join("")).join("") || '<p class="oa-m">Nessun piatto.</p>') + '</div>'
       + '<textarea id="onNote" class="oa-in" rows="2" placeholder="Allergie o note">' + esc(F.note) + '</textarea>'
       + '<div class="oa-r oa-tot"><span>' + pezzi + ' piatti</span><b>' + eur(sub + (F.tipo === "domicilio" ? F.costo : 0)) + '</b></div>'
       + '<p class="oa-err" id="onErr" hidden></p><button class="app-button green" id="onSalva" style="width:100%">💾 Salva ordine</button>');
@@ -274,6 +275,13 @@ async function nuovoOrdine() {
     f.querySelectorAll("[data-tipo]").forEach((x) => x.onclick = () => { leggi(); F.tipo = x.dataset.tipo; disegnaForm(); });
     const sm = document.getElementById("onMenu"); if (sm) sm.onchange = async () => { leggi(); F.menu = sm.value; F.q = {}; await caricaVoci(); disegnaForm(); };
     f.querySelectorAll("[data-v]").forEach((x) => x.onclick = () => { leggi(); F.q[x.dataset.v] = Math.max(0, (F.q[x.dataset.v] || 0) + Number(x.dataset.d)); disegnaForm(); });
+    f.querySelectorAll("[data-pz]").forEach((x) => x.onclick = () => { leggi();
+      const v0 = F.voci.find((v) => v.id === x.dataset.pz);
+      const r = prompt("Prezzo per questo ordine (vuoto = prezzo del menu " + eur(listino(v0)) + ")", F.prezzi[v0.id] != null ? String(F.prezzi[v0.id]).replace(".", ",") : "");
+      if (r === null) return;
+      const n = Number(String(r).replace(",", ".").trim());
+      if (String(r).trim() === "" || !isFinite(n) || n < 0) delete F.prezzi[v0.id]; else F.prezzi[v0.id] = Math.round(n * 100) / 100;
+      disegnaForm(); });
     f.querySelectorAll("[data-vn]").forEach((x) => { x.onfocus = () => x.select(); x.onchange = () => { leggi(); F.q[x.dataset.vn] = Math.max(0, Math.floor(Number(x.value) || 0)); disegnaForm(); }; });
     const c = document.getElementById("onCerca");
     c.oninput = () => { leggi(); F.cerca = c.value; const sc = f.querySelector(".oa-sheet-in").scrollTop; disegnaForm(); const n = document.getElementById("onCerca"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); document.querySelector(".oa-sheet-in").scrollTop = sc; };
@@ -284,7 +292,7 @@ async function nuovoOrdine() {
       if (!F.nome) return no("Scrivi il nome del cliente.");
       if (!F.ora) return no("Scegli l'orario.");
       if (F.tipo === "domicilio" && !F.indirizzo) return no("Scrivi l'indirizzo di consegna.");
-      const righe = Object.entries(F.q).filter(([, n]) => n > 0).map(([voce_id, n]) => ({ voce_id, n }));
+      const righe = Object.entries(F.q).filter(([, n]) => n > 0).map(([voce_id, n]) => (F.prezzi[voce_id] != null ? { voce_id, n, prezzo: F.prezzi[voce_id] } : { voce_id, n }));
       if (!righe.length) return no("Aggiungi almeno un piatto.");
       const bt = document.getElementById("onSalva"); bt.disabled = true; bt.textContent = "Salvo…";
       const { data, error } = await sb().rpc("ordine_crea_staff", { p_azienda: aid, p_sede: sede || menus.find((m) => m.id === F.menu)?.sede_id || null, p_menu: F.menu, p_tipo: F.tipo,
@@ -346,6 +354,7 @@ const CSS = `<style>
 .oa-cat{font-weight:800;margin:10px 0 4px;font-size:13px;color:#8a6a3a;text-transform:uppercase}
 .oa-v{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #eee;border-radius:10px;padding:6px 8px;margin:4px 0;font-size:14px}
 .oa-v.on{border-color:#2b1d0e;background:#fbf7ef}.oa-v small{color:#777}
+.oa-pz{cursor:pointer;text-decoration:underline dotted}.oa-pz.mod{color:#c2410c;font-weight:700}.oa-pz s{color:#999;font-weight:400}
 .oa-q{display:flex;align-items:center;gap:5px}
 .oa-q button{width:38px;height:38px;border-radius:50%;border:1px solid #cfc8b8;background:#fff;font-size:20px;cursor:pointer}
 .oa-q input{width:50px;height:36px;text-align:center;font-size:16px;font-weight:700;border:1px solid #cfc8b8;border-radius:8px;-moz-appearance:textfield}

@@ -1,0 +1,4 @@
+-- 03/12: negli ordini al telefono (Asporto e Delivery) lo staff può cambiare a mano il prezzo di un piatto
+-- per quell'ordine: p_righe = [{voce_id, n, prezzo?}]. Applicata sul database come ordine_crea_staff_prezzo_a_mano.
+-- (vedi la funzione ordine_crea_staff in 20261203090000_ordini_asporto_planning.sql: cambia solo il prezzo_unitario
+--  coalesce(greatest((r->>'prezzo')::numeric, 0), v.prezzo_override, v.prezzo, 0) e il controllo "almeno un piatto")

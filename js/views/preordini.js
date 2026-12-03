@@ -168,10 +168,11 @@ async function aggiorna(id, campi) {
 
 // ── FORM: nuovo ordine o modifica ──
 function apriForm(o) {
-  const q = {};
+  const q = {}, prezzi = {};
   const libere = [];
   (o && o.righe || []).forEach((r) => {
-    if (S.listino.some((l) => l.cat === r.cat && l.nome === r.nome)) q[r.cat + "|" + r.nome] = r.n;
+    const l0 = S.listino.find((l) => l.cat === r.cat && l.nome === r.nome);
+    if (l0) { q[r.cat + "|" + r.nome] = r.n; if (Number(r.prezzo) !== l0.prezzo) prezzi[r.cat + "|" + r.nome] = Number(r.prezzo); }
     else libere.push({ nome: r.nome, prezzo: r.prezzo, n: r.n });
   });
   S.form = {
@@ -183,7 +184,7 @@ function apriForm(o) {
     pagato: o ? o.pagato : false, acconto: o ? Number(o.acconto) || 0 : 0,
     scontoTipo: o && o.sconto_perc ? "%" : "€",
     scontoVal: o ? (o.sconto_perc ? Number(o.sconto_perc) : Number(o.sconto) || 0) : 0,
-    cercaVino: "",
+    cercaVino: "", prezzi,
   };
   disegnaForm();
   document.getElementById("poForm").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -191,7 +192,7 @@ function apriForm(o) {
 
 function righeForm() {
   const F = S.form, R = [];
-  S.listino.forEach((l) => { const n = F.q[l.cat + "|" + l.nome] || 0; if (n > 0) R.push({ cat: l.cat, nome: l.nome, prezzo: l.prezzo, n }); });
+  S.listino.forEach((l) => { const n = F.q[l.cat + "|" + l.nome] || 0; const k = l.cat + "|" + l.nome; if (n > 0) R.push({ cat: l.cat, nome: l.nome, prezzo: F.prezzi[k] ?? l.prezzo, n }); });
   F.libere.forEach((l) => { if (l.nome && l.n > 0) R.push({ cat: "altro", nome: l.nome, prezzo: Number(l.prezzo) || 0, n: l.n }); });
   return R;
 }
@@ -202,7 +203,7 @@ function disegnaForm() {
   const gruppi = {};
   S.listino.forEach((l) => (gruppi[l.cat] = gruppi[l.cat] || []).push(l));
   const voce = (l) => { const k = l.cat + "|" + l.nome, n = F.q[k] || 0;
-    return '<div class="po-v' + (n ? " on" : "") + '"><div><div>' + esc(l.nome) + '</div><small>' + eur(l.prezzo) + '</small></div>'
+    return '<div class="po-v' + (n ? " on" : "") + '"><div><div>' + esc(l.nome) + '</div>' + (F.prezzi[k] != null ? '<small class="po-pz mod" data-pz="' + esc(k) + '">✏️ ' + eur(F.prezzi[k]) + ' <s>' + eur(l.prezzo) + '</s></small>' : '<small class="po-pz" data-pz="' + esc(k) + '">' + eur(l.prezzo) + ' ✏️</small>') + '</div>'
       + '<div class="po-q"><button type="button" data-k="' + esc(k) + '" data-d="-1">−</button><input type="number" inputmode="numeric" min="0" class="po-n" data-kn="' + esc(k) + '" value="' + (n || "") + '" placeholder="0"><button type="button" data-k="' + esc(k) + '" data-d="1">+</button></div></div>'; };
   let cat = "";
   ["panettoni", "asporto"].forEach((c) => { if (gruppi[c]) cat += '<div class="po-cat">' + CAT[c] + '</div><div class="po-griglia">' + gruppi[c].map(voce).join("") + '</div>'; });
@@ -246,6 +247,14 @@ function disegnaForm() {
     const k = b.dataset.k; let n = (F.q[k] || 0) + Number(b.dataset.d);
     if (k.startsWith("asporto|")) { if (n === 1 && b.dataset.d === "1") n = 2; if (n === 1) n = 0; } // minimo 2 persone
     F.q[k] = Math.max(0, n); disegnaForm(); });
+  // prezzo a mano solo per questo ordine (forniture con prezzi particolari): si tocca il prezzo
+  el.querySelectorAll("[data-pz]").forEach((x) => x.onclick = () => { leggi();
+    const k = x.dataset.pz, base = (S.listino.find((l) => l.cat + "|" + l.nome === k) || {}).prezzo;
+    const v = prompt("Prezzo per questo ordine (vuoto = prezzo di listino " + eur(base) + ")", F.prezzi[k] != null ? String(F.prezzi[k]).replace(".", ",") : "");
+    if (v === null) return;
+    const n = Number(String(v).replace(",", ".").trim());
+    if (String(v).trim() === "" || !isFinite(n) || n < 0) delete F.prezzi[k]; else F.prezzi[k] = Math.round(n * 100) / 100;
+    disegnaForm(); });
   el.querySelectorAll("[data-kn]").forEach((i) => {
     i.onfocus = () => i.select();
     i.onchange = () => { leggi(); let n = Math.max(0, Math.floor(Number(i.value) || 0)); if (i.dataset.kn.startsWith("asporto|") && n === 1) n = 2; F.q[i.dataset.kn] = n; disegnaForm(); };
@@ -329,6 +338,7 @@ const CSS = `<style>
 .po-v{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #e5e1d8;border-radius:10px;padding:7px 9px;font-size:14px}
 .po-v.on{border-color:#2b1d0e;background:#fbf7ef}
 .po-v small{color:#777}
+.po-pz{cursor:pointer;text-decoration:underline dotted}.po-pz.mod{color:#c2410c;font-weight:700}.po-pz s{color:#999;font-weight:400}
 .po-q{display:flex;align-items:center;gap:6px}
 .po-q button{width:38px;height:38px;border-radius:50%;border:1px solid #cfc8b8;background:#fff;font-size:20px;line-height:1;cursor:pointer}
 .po-n{width:54px;height:38px;text-align:center;font-size:17px;font-weight:700;border:1px solid #cfc8b8;border-radius:8px;-moz-appearance:textfield}
