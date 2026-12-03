@@ -441,6 +441,8 @@ export function initMenu() {
       title: "🪑 SALA",
       items: [
         { label: "🪑 Comande",           route: "bo-comande"         },
+        // Formula a prezzo fisso (all you can eat): solo dove il modulo è acceso
+        ...(window.state?.azienda?.features?.formula_fissa ? [{ label: "🍣 Formula fissa", route: "formula-sala" }] : []),
         { label: "📅 Prenotazioni",      route: "prenotazioni"       },
         { label: "🛍 Asporto e Delivery", route: "ordini-asporto"    },
         { label: "📦 Preordini",         route: "preordini"          },
