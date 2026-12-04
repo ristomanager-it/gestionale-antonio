@@ -568,6 +568,11 @@ export async function render(container) {
         + '<div style="display:flex;gap:8px;"><input id="al-sito-tel" class="al-in" type="tel" inputmode="tel" autocomplete="tel" placeholder="Es. 333 1234567" value="' + esc(sc1?.telefono || "") + '"><button id="al-sito-tel-salva" class="al-btn sec" style="white-space:nowrap;">Salva</button></div>'
         + '<div style="font-size:12px;color:#64748b;margin-top:6px;">I clienti ti scrivono qui dal pulsante WhatsApp del sito. ' + (sc1?.telefono ? "Ora c'è il tuo: mettici quello del locale quando vuoi." : "Scrivi un cellulare e il pulsante compare.") + "</div>"
         + '<div id="al-sito-tel-esito" class="al-esito"></div>';
+      box.querySelector("#al-sito-nome-salva").onclick = async () => {
+        const ne = box.querySelector("#al-sito-nome-esito");
+        const en = await mettiNome(box.querySelector("#al-sito-nome").value);
+        ne.innerHTML = en ? '<span style="color:#dc2626;">❌ ' + esc(en) + "</span>" : '<span style="color:#16a34a;">✅ Nome salvato: il sito è già aggiornato.</span>';
+      };
       box.querySelector("#al-sito-tel-salva").onclick = async () => {
         const tel = box.querySelector("#al-sito-tel").value.trim(), te = box.querySelector("#al-sito-tel-esito");
         if (tel && tel.replace(/[^0-9]/g, "").length < 8) { te.innerHTML = '<span style="color:#dc2626;">Numero troppo corto.</span>'; return; }
