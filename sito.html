@@ -146,6 +146,11 @@ footer a{color:var(--mut)}
     var ig = String(d.instagram || "").replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/\/+$/, "");
     var bottone = function(cls){ return prenota ? '<a class="btn ' + (cls || "") + '" href="' + e(prenota) + '">' + e(d.hero_cta || "Prenota un tavolo") + "</a>" : ""; };
 
+    // foto del locale: la copertina fa da sfondo all'apertura, le altre vanno in galleria
+    var okUrl = function(u){ return /^https:\/\/[^\s"'()<>]+$/.test(String(u || "")) ? String(u) : null; };
+    var cover = okUrl(d.foto_cover);
+    var foto = (d.foto || []).map(okUrl).filter(Boolean).filter(function(u){ return u !== cover; }).slice(0, 6);
+
     pagina.innerHTML =
       '<div class="barra"><div class="in"><b>' + e(nome) + "</b>" + bottone("mini") + "</div></div>"
       + '<header class="hero"><div class="in">'
