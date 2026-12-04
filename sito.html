@@ -207,6 +207,7 @@ footer a{color:var(--mut)}
             + ((d.indirizzo || telPulito || ig) ? '<div class="contatti"><h2>Dove siamo</h2>'
                 + (d.indirizzo ? '<a class="riga" href="' + e(mappa) + '" target="_blank" rel="noopener"><small>Indirizzo</small>' + e(d.indirizzo) + "</a>" : "")
                 + (telPulito ? '<a class="riga" href="tel:' + e(telPulito) + '"><small>Telefono</small>' + e(d.telefono) + "</a>" : "")
+                + (waUrl ? '<a class="riga" href="' + e(waUrl) + '" target="_blank" rel="noopener"><small>WhatsApp</small>Scrivici un messaggio</a>' : "")
                 + (ig ? '<a class="riga" href="https://www.instagram.com/' + e(ig) + '" target="_blank" rel="noopener"><small>Instagram</small>@' + e(ig) + "</a>" : "")
                 + "</div>" : "")
             + "</div></section>"
