@@ -623,7 +623,7 @@ export async function render(container) {
   const serata = new URLSearchParams((window.location.hash || "").split("?")[1] || "").get("serata") === "1";
   if (serata) {
     ["dati", "staff", "cassa"].forEach((id) => { const el = passiEl.querySelector('[data-passo="' + id + '"]'); if (el) el.remove(); delete stato[id]; });
-    ["listino", "orari", "sala", "racconto", "sito"].forEach((id, i) => {
+    ["listino", "orari", "sala", "racconto", "google", "sito"].forEach((id, i) => {
       const el = passiEl.querySelector('[data-passo="' + id + '"]'); if (!el) return;
       passiEl.appendChild(el);
       if (!el.classList.contains("fatto")) el.querySelector(".al-num").textContent = i + 1;
