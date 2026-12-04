@@ -254,7 +254,7 @@ footer.piede a{color:var(--su-brand)}
         .then(function(g){
           if (!g || !g.ok || !g.collegato || !g.voto) return;
           var link = /^https:\/\/[^\s"'<>]+$/.test(String(g.maps || "")) ? g.maps : mappa;
-          rg.innerHTML = '<section><div class="in"><h2>Cosa dicono di noi</h2>'
+          rg.innerHTML = '<section id="recensioni"><div class="in"><h2>Cosa dicono di noi</h2>'
             + '<div class="rec-media"><b>' + String(g.voto).replace(".", ",") + "</b>" + stelle(g.voto) + "<span>" + g.n + " recensioni su Google</span></div>"
             + ((g.recensioni || []).length ? '<div class="recs">' + g.recensioni.slice(0, 3).map(function(r){ return scheda({ voto: r.voto, testo: r.testo, autore: r.autore + (r.quando ? " · " + r.quando : "") }); }).join("") + "</div>" : "")
             + (link ? '<p style="margin:18px 0 0;font-size:14.5px"><a href="' + e(link) + '" target="_blank" rel="noopener">Leggi tutte le recensioni su Google</a></p>' : "")
