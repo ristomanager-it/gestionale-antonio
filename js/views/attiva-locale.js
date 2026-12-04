@@ -507,7 +507,7 @@ export async function render(container) {
     container.querySelector("#al-titolo").textContent = "🚀 Accendi il tuo locale";
     container.querySelector("#al-sotto").textContent = (azienda.nome || "") + " · cinque passi dal telefono, ognuno con un gesto.";
   } else {
-    const rc = passiEl.querySelector('[data-passo="racconto"]'); if (rc) rc.remove(); delete stato.racconto;
+    ["racconto", "sito"].forEach((id) => { const x = passiEl.querySelector('[data-passo="' + id + '"]'); if (x) x.remove(); delete stato[id]; });
   }
 
   aggiornaBarra();
