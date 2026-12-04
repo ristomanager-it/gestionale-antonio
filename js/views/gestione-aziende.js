@@ -251,6 +251,7 @@ function renderRigaAzienda(az, parent) {
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${az.stato!=='piattaforma'?'<button class="btn-mini btn-entra" style="background:#E66101;color:#fff;" title="Entra nel gestionale del cliente con accesso assistito (a tempo, registrato)">🔑 Entra</button>':''}
         <button class="btn-mini btn-open">Apri</button>
         <button class="btn-mini btn-ins">🚀 Inserimento</button>
         <button class="btn-mini btn-piano">💳 Piano</button>
