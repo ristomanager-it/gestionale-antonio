@@ -233,7 +233,7 @@ footer.piede a{color:var(--su-brand)}
       + menuHtml
       + recHtml
       + ((haOrari || d.indirizzo || telPulito || ig)
-          ? '<section><div class="in due">'
+          ? '<section id="dove"><div class="in due">'
             + (haOrari ? "<div><h2>Orari</h2>" + stato + '<table class="orari">' + righeOrari + "</table></div>" : "")
             + ((d.indirizzo || telPulito || ig) ? '<div class="contatti"><h2>Dove siamo</h2>'
                 + (d.indirizzo ? '<a class="riga" href="' + e(mappa) + '" target="_blank" rel="noopener"><small>Indirizzo</small>' + e(d.indirizzo) + "</a>" : "")
