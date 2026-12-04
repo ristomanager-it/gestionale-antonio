@@ -182,7 +182,7 @@ footer.piede a{color:var(--su-brand)}
     var waNum = (function(){ var n = telPulito.replace(/[^0-9]/g, ""); if (!n) return ""; if (n.indexOf("00") === 0) n = n.slice(2); if (n.length <= 10 && n.charAt(0) === "3") n = "39" + n; return (n.indexOf("393") === 0 && n.length >= 11 && n.length <= 13) ? n : ""; })();
     var waUrl = waNum ? "https://wa.me/" + waNum + "?text=" + encodeURIComponent("Buongiorno, vi scrivo dal sito di " + nome + ".") : null;
     var ig = String(d.instagram || "").replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/\/+$/, "");
-    var bottone = function(cls){ return prenota ? '<a class="btn ' + (cls || "") + '" href="' + e(prenota) + '">' + e(d.hero_cta || "Prenota un tavolo") + "</a>" : ""; };
+    var bottone = function(cls){ return prenota ? '<a class="btn ' + (cls || "") + '" href="#prenota">' + e(d.hero_cta || "Prenota un tavolo") + "</a>" : ""; };
 
     // recensioni: solo quelle VERE del locale. Se non ce ne sono, al pubblico non si mostra niente;
     // al titolare, in anteprima (&anteprima=1), si mostra un ESEMPIO dichiarato di come apparira' la sezione.
