@@ -191,7 +191,7 @@ footer.piede a{color:var(--su-brand)}
     var scheda = function(r){ return '<div class="rec">' + stelle(r.voto) + "<p>" + e(r.testo) + "</p>" + (r.autore ? "<small>" + e(r.autore) + "</small>" : "") + "</div>"; };
     var rc = d.recensioni || {}, recLista = rc.lista || [], recHtml = "";
     if (recLista.length) {
-      recHtml = '<section><div class="in"><h2>Cosa dicono di noi</h2>'
+      recHtml = '<section id="recensioni"><div class="in"><h2>Cosa dicono di noi</h2>'
         + (rc.n && rc.media ? '<div class="rec-media"><b>' + String(rc.media).replace(".", ",") + "</b>" + stelle(rc.media) + "<span>" + rc.n + (rc.n === 1 ? " recensione" : " recensioni") + "</span></div>" : "")
         + '<div class="recs">' + recLista.slice(0, 6).map(scheda).join("") + "</div></div></section>";
     } else if (d.google) {
