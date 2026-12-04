@@ -72,6 +72,12 @@ export async function render(container) {
     sede = (sedi || [])[0] || null;
   }
 
+  // 04/12: la sede attiva in memoria non porta gli orari: senza rileggerli il passo "Orari" tornava da fare a ogni rientro
+  if (sede?.id && sede.orari_apertura === undefined) {
+    const { data: so } = await supabase.from("sedi").select("orari_apertura").eq("id", sede.id).maybeSingle();
+    if (so) sede = Object.assign({}, sede, { orari_apertura: so.orari_apertura });
+  }
+
   function passo(n, id, titolo, sottotitolo, fatto, corpo) {
     const el = document.createElement("div");
     el.className = "al-step" + (fatto ? " fatto" : "");
