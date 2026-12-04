@@ -474,6 +474,47 @@ export async function render(container) {
     };
   });
 
+  /* ---------- Il locale su Google (04/12: per ora solo nella versione serata) ----------
+     Il titolare cerca il suo locale e lo tocca, senza password (locale-google, ricerca dei luoghi di Google).
+     Sulla sede arrivano indirizzo, coordinate e link alla mappa; il sito mostra mappa e recensioni vere di Google. */
+  const { data: sg } = sede?.id ? await supabase.from("sedi").select("google_place_id, indirizzo, citta").eq("id", sede.id).maybeSingle() : { data: null };
+  passo(7, "google", "📍 Trova il tuo locale su Google", sg?.google_place_id ? ([sg.indirizzo, sg.citta].filter(Boolean).join(", ") || "Collegato") : "Un tocco: indirizzo, mappa e recensioni vere sul sito", !!sg?.google_place_id, (b, segna) => {
+    b.innerHTML = `
+      <div style="font-size:14px;color:#334155;line-height:1.6;margin-bottom:10px;">Cerca il tuo locale e toccalo: sul sito arrivano l'indirizzo, il pulsante della mappa e le recensioni vere di Google. Niente password.</div>
+      <div style="display:flex;gap:8px;"><input id="al-g-testo" class="al-in" placeholder="Nome del locale e città" value="${esc([azienda.nome, sede?.citta].filter(Boolean).join(" "))}"><button id="al-g-cerca" class="al-btn" style="white-space:nowrap;">Cerca</button></div>
+      <div id="al-g-esito" class="al-esito"></div>
+      <div id="al-g-out"></div>`;
+    const out = b.querySelector("#al-g-out"), es = b.querySelector("#al-g-esito");
+    const stelleG = (v, n) => v ? "★ " + String(v).replace(".", ",") + " · " + n + " recensioni su Google" : "ancora senza recensioni su Google";
+    const cerca = async () => {
+      const testo = b.querySelector("#al-g-testo").value.trim();
+      if (testo.length < 3) { es.textContent = "Scrivi il nome del locale e la città."; return; }
+      es.innerHTML = '<span style="color:#7c3aed;">Cerco su Google…</span>'; out.innerHTML = "";
+      const r = await chiama("locale-google", { azione: "cerca", azienda_id: aziendaId, testo });
+      if (!r.ok) { es.innerHTML = '<span style="color:#dc2626;">❌ ' + esc(r.errore || "Non riuscito") + "</span>"; return; }
+      if (!(r.luoghi || []).length) { es.innerHTML = '<span style="color:#b45309;">Non lo trovo: prova con il nome esatto e il comune.</span>'; return; }
+      es.textContent = "Tocca il tuo locale:";
+      out.innerHTML = r.luoghi.map((l) => '<button class="al-g-luogo" data-id="' + esc(l.place_id) + '" style="display:block;width:100%;text-align:left;background:#fff;border:1px solid #d1d5db;border-radius:12px;padding:12px;margin-top:8px;cursor:pointer;font:inherit;">'
+        + '<div style="font-weight:700;color:#0f172a;">' + esc(l.nome) + "</div>"
+        + '<div style="font-size:13px;color:#64748b;">' + esc(l.indirizzo) + "</div>"
+        + '<div style="font-size:13px;color:#b45309;margin-top:2px;">' + esc(stelleG(l.voto, l.n)) + "</div></button>").join("");
+      out.querySelectorAll(".al-g-luogo").forEach((x) => x.onclick = async () => {
+        out.querySelectorAll(".al-g-luogo").forEach((y) => { y.disabled = true; });
+        es.innerHTML = '<span style="color:#7c3aed;">Collego il locale…</span>';
+        const c = await chiama("locale-google", { azione: "collega", azienda_id: aziendaId, sede_id: sede?.id || null, place_id: x.dataset.id });
+        if (!c.ok) { es.innerHTML = '<span style="color:#dc2626;">❌ ' + esc(c.errore || "Non riuscito") + "</span>"; out.querySelectorAll(".al-g-luogo").forEach((y) => { y.disabled = false; }); return; }
+        es.innerHTML = "";
+        const dove = [c.indirizzo, c.citta].filter(Boolean).join(", ");
+        out.innerHTML = '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;color:#166534;">✅ <b>' + esc(c.nome) + "</b> collegato.<br>" + esc(dove) + "<br>" + esc(stelleG(c.voto, c.n))
+          + '<div style="font-size:12px;color:#64748b;margin-top:6px;">Indirizzo, mappa e recensioni sono già sul tuo sito.</div></div>';
+        if (sede && c.citta) sede.citta = c.citta;
+        segna(true, dove || "Collegato");
+      });
+    };
+    b.querySelector("#al-g-cerca").onclick = cerca;
+    b.querySelector("#al-g-testo").addEventListener("keydown", (e) => { if (e.key === "Enter") cerca(); });
+  });
+
   /* ---------- 8. Il sito con un tocco (04/12: per ora solo nella versione serata) ----------
      sito-accendi fa scrivere a Tony i testi dal racconto e dal menu e li salva in sito_config;
      il sito si vede subito su sito.html?l=<slug>, con menu, orari e prenotazione letti dal vivo. */
