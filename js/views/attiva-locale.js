@@ -235,9 +235,26 @@ export async function render(container) {
     const input = b.querySelector("#al-menu");
     const out = b.querySelector("#al-menu-out");
     b.querySelector("#al-menu-btn").onclick = () => input.click();
-    input.onchange = async () => {
-      const files = Array.from(input.files || []).slice(0, 6);
+    // 04/12: dal telefono la fotocamera da' una foto per volta, e ogni foto partiva subito in lettura: il menu
+    // entrava una pagina (una categoria) alla volta. Ora le foto si mettono in fila e si leggono tutte insieme.
+    const coda = [];
+    input.onchange = () => {
+      Array.from(input.files || []).forEach((f) => { if (coda.length < 6) coda.push(f); });
       input.value = "";
+      if (!coda.length) return;
+      out.innerHTML = '<div style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;padding:12px;">'
+        + '<div style="font-weight:700;color:#5b21b6;">📄 ' + coda.length + (coda.length === 1 ? " pagina pronta" : " pagine pronte") + "</div>"
+        + '<div style="font-size:13px;color:#475569;margin-top:2px;">' + (coda.length < 6 ? "Il menu ha altre pagine? Fotografale tutte, poi fai leggere a Tony." : "Sei al massimo di 6 pagine: fai leggere a Tony.") + "</div>"
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">'
+        + (coda.length < 6 ? '<button id="al-menu-altra" class="al-btn sec">📷 Aggiungi un\'altra pagina</button>' : "")
+        + '<button id="al-menu-leggi" class="al-btn" style="background:#7c3aed;">🤖 Leggi il menu (' + coda.length + " foto)</button>"
+        + '<button id="al-menu-svuota" class="al-btn sec">Ricomincia</button></div></div>';
+      out.querySelector("#al-menu-altra")?.addEventListener("click", () => input.click());
+      out.querySelector("#al-menu-leggi").addEventListener("click", leggiCoda);
+      out.querySelector("#al-menu-svuota").addEventListener("click", () => { coda.length = 0; out.innerHTML = ""; });
+    };
+    const leggiCoda = async () => {
+      const files = coda.splice(0, coda.length);
       if (!files.length) return;
       out.innerHTML = '<div style="color:#7c3aed;">🤖 Tony sta leggendo il menu (' + files.length + ' foto)… può volerci un minuto.</div>';
       const immagini = [];
