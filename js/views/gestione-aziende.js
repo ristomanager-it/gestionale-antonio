@@ -397,6 +397,26 @@ function renderRigaAzienda(az, parent) {
 
   // Bottoni
   riga.querySelector('.btn-open').onclick = () => { window.location.hash = '#/completaAzienda?id=' + az.id; };
+  // 04/12: il superadmin entra nel locale del cliente con l'accesso assistito: dura 2 ore, barra sempre visibile,
+  // ogni pagina e ogni modifica finiscono nel registro, e all'uscita non resta collegato al cliente
+  const btnEntra = riga.querySelector('.btn-entra');
+  if (btnEntra) btnEntra.onclick = async () => {
+    const motivo = prompt("Entri in " + az.nome + " per 2 ore (tutto registrato).\nMotivo (facoltativo):", "");
+    if (motivo === null) return;
+    btnEntra.disabled = true;
+    const { data, error } = await supabase.rpc("supporto_apri_sessione", { p_azienda: az.id, p_motivo: motivo, p_conversazione: null, p_livello: "admin", p_minuti: 120 });
+    if (error) {
+      btnEntra.disabled = false;
+      // accesso fisso gia' presente (es. i locali di casa): si entra normalmente
+      if (/accesso fisso/i.test(error.message || "")) {
+        try { localStorage.setItem("active_azienda_id", String(az.id)); localStorage.removeItem("active_sede_id"); window.__rfAziendeCache = null; } catch (_) {}
+        window.location.hash = "#/home"; window.location.reload(); return;
+      }
+      return alert("Non riesco ad aprire l'accesso: " + error.message);
+    }
+    const m = await import("../utils/supporto.js");
+    m.entraInAzienda({ id: data.sessione_id, azienda_id: data.azienda_id, azienda_nome: data.azienda_nome, scade_at: data.scade_at, superadmin: true });
+  };
   riga.querySelector('.btn-ins').onclick = () => {
     const p = riga.querySelector('.panel-ins');
     const apri = p.style.display === 'none';
