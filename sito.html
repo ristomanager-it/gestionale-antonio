@@ -218,6 +218,22 @@ footer a{color:var(--mut)}
       + (prenota ? '<div class="chiusura"><div class="in"><h2>Ti aspettiamo</h2>' + bottone() + "</div></div>" : "")
       + '<footer><div class="in">' + e(nome) + ' · Sito creato con <a href="https://ristoflow-ai.com" target="_blank" rel="noopener">Ristoflow</a></div></footer>';
 
+    // recensioni di Google: lette dal vivo (locale collegato con "Trova il tuo locale"), con autore e rimando a Google
+    var rg = document.getElementById("rec-google");
+    if (rg) {
+      fetch(URL_SB + "/functions/v1/locale-google", { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify({ azione: "recensioni", slug: slug }) })
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(g){
+          if (!g || !g.ok || !g.collegato || !g.voto) return;
+          var link = /^https:\/\/[^\s"'<>]+$/.test(String(g.maps || "")) ? g.maps : mappa;
+          rg.innerHTML = '<section><div class="in"><h2>Cosa dicono di noi</h2>'
+            + '<div class="rec-media"><b>' + String(g.voto).replace(".", ",") + "</b>" + stelle(g.voto) + "<span>" + g.n + " recensioni su Google</span></div>"
+            + ((g.recensioni || []).length ? '<div class="recs">' + g.recensioni.slice(0, 3).map(function(r){ return scheda({ voto: r.voto, testo: r.testo, autore: r.autore + (r.quando ? " · " + r.quando : "") }); }).join("") + "</div>" : "")
+            + (link ? '<p style="margin:18px 0 0;font-size:14.5px"><a href="' + e(link) + '" target="_blank" rel="noopener">Leggi tutte le recensioni su Google</a></p>' : "")
+            + "</div></section>";
+        }).catch(function(){});
+    }
+
     pagina.querySelectorAll(".cat").forEach(function(b){
       b.addEventListener("click", function(){
         pagina.querySelectorAll(".cat").forEach(function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
