@@ -497,6 +497,24 @@ export async function render(container) {
     };
     // 04/12: le foto del sito. Guidate in due mosse: prima la foto del locale (copertina), poi fino a 3 piatti (galleria a scorrimento).
     // Stanno in sito_config (foto_cover + foto_locale), gli stessi campi del costruttore completo.
+    // 04/12: il numero WhatsApp del sito. Parte da quello che il titolare ha dato iscrivendosi alla serata
+    // (lo mette sito-accendi); qui lo cambia con quello del locale. Vale subito, senza riscrivere il sito.
+    const disegnaNumero = async () => {
+      let box = b.querySelector("#al-sito-wa");
+      if (!box) { box = document.createElement("div"); box.id = "al-sito-wa"; box.style.marginTop = "14px"; b.appendChild(box); }
+      const { data: sc1 } = await supabase.from("sito_config").select("id, telefono").eq("azienda_id", aziendaId).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+      box.innerHTML = '<div class="al-lab" style="font-size:13px;color:#0f172a;">Il numero WhatsApp sul sito</div>'
+        + '<div style="display:flex;gap:8px;"><input id="al-sito-tel" class="al-in" type="tel" inputmode="tel" autocomplete="tel" placeholder="Es. 333 1234567" value="' + esc(sc1?.telefono || "") + '"><button id="al-sito-tel-salva" class="al-btn sec" style="white-space:nowrap;">Salva</button></div>'
+        + '<div style="font-size:12px;color:#64748b;margin-top:6px;">I clienti ti scrivono qui dal pulsante WhatsApp del sito. ' + (sc1?.telefono ? "Ora c'è il tuo: mettici quello del locale quando vuoi." : "Scrivi un cellulare e il pulsante compare.") + "</div>"
+        + '<div id="al-sito-tel-esito" class="al-esito"></div>';
+      box.querySelector("#al-sito-tel-salva").onclick = async () => {
+        const tel = box.querySelector("#al-sito-tel").value.trim(), te = box.querySelector("#al-sito-tel-esito");
+        if (tel && tel.replace(/[^0-9]/g, "").length < 8) { te.innerHTML = '<span style="color:#dc2626;">Numero troppo corto.</span>'; return; }
+        const r1 = sc1?.id ? await supabase.from("sito_config").update({ telefono: tel || null, updated_at: new Date().toISOString() }).eq("id", sc1.id) : { error: null };
+        if (!r1.error && sede?.id) await supabase.from("sedi").update({ telefono: tel || null }).eq("id", sede.id);
+        te.innerHTML = r1.error ? '<span style="color:#dc2626;">❌ ' + esc(r1.error.message) + "</span>" : '<span style="color:#16a34a;">✅ Numero salvato: il sito è già aggiornato.</span>';
+      };
+    };
     let fotoSito = null;
     const disegnaFoto = async () => {
       let box = b.querySelector("#al-sito-foto");
