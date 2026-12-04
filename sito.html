@@ -158,7 +158,23 @@ footer a{color:var(--mut)}
     var ig = String(d.instagram || "").replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/\/+$/, "");
     var bottone = function(cls){ return prenota ? '<a class="btn ' + (cls || "") + '" href="' + e(prenota) + '">' + e(d.hero_cta || "Prenota un tavolo") + "</a>" : ""; };
 
-    // foto del locale: la copertina fa da sfondo all'apertura, le altre vanno in galleria
+    // recensioni: solo quelle VERE del locale. Se non ce ne sono, al pubblico non si mostra niente;
+    // al titolare, in anteprima (&anteprima=1), si mostra un ESEMPIO dichiarato di come apparira' la sezione.
+    var anteprima = new URLSearchParams(location.search).get("anteprima") === "1";
+    var stelle = function(v){ var n = Math.max(0, Math.min(5, Math.round(Number(v) || 0))); return '<span class="stelle" aria-label="' + n + ' stelle su 5">' + "★★★★★".slice(0, n) + "</span>"; };
+    var scheda = function(r){ return '<div class="rec">' + stelle(r.voto) + "<p>" + e(r.testo) + "</p>" + (r.autore ? "<small>" + e(r.autore) + "</small>" : "") + "</div>"; };
+    var rc = d.recensioni || {}, recLista = rc.lista || [], recHtml = "";
+    if (recLista.length) {
+      recHtml = '<section><div class="in"><h2>Cosa dicono di noi</h2>'
+        + (rc.n && rc.media ? '<div class="rec-media"><b>' + String(rc.media).replace(".", ",") + "</b>" + stelle(rc.media) + "<span>" + rc.n + (rc.n === 1 ? " recensione" : " recensioni") + "</span></div>" : "")
+        + '<div class="recs">' + recLista.slice(0, 6).map(scheda).join("") + "</div></div></section>";
+    } else if (anteprima) {
+      recHtml = '<section><div class="in"><h2>Cosa dicono di noi</h2><div class="esempio">'
+        + '<p class="avviso">Esempio, lo vedi solo tu. Qui compaiono le recensioni vere dei tuoi clienti: Tony le prende dalla tua scheda Google e tu scegli quali mostrare. Finché non ci sono, questa sezione sul sito non appare.</p>'
+        + '<div class="recs">' + [{ voto: 5, testo: "Qui il testo di una recensione vera di un tuo cliente.", autore: "Nome del cliente" }, { voto: 5, testo: "Un'altra recensione presa dalla tua scheda Google.", autore: "Nome del cliente" }, { voto: 4, testo: "Scegli tu quali far vedere sul sito.", autore: "Nome del cliente" }].map(scheda).join("") + "</div></div></div></section>";
+    }
+
+    // foto del locale: la copertina fa da sfondo all'apertura, i piatti vanno nella galleria a scorrimento
     var okUrl = function(u){ return /^https:\/\/[^\s"'()<>]+$/.test(String(u || "")) ? String(u) : null; };
     var cover = okUrl(d.foto_cover);
     var foto = (d.foto || []).map(okUrl).filter(Boolean).filter(function(u){ return u !== cover; }).slice(0, 6);
