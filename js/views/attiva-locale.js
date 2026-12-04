@@ -508,6 +508,11 @@ export async function render(container) {
         out.innerHTML = '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;color:#166534;">✅ <b>' + esc(c.nome) + "</b> collegato.<br>" + esc(dove) + "<br>" + esc(stelleG(c.voto, c.n))
           + '<div style="font-size:12px;color:#64748b;margin-top:6px;">Indirizzo, mappa e recensioni sono già sul tuo sito.</div></div>';
         if (sede && c.citta) sede.citta = c.citta;
+        // 4/12 sera: il nome del locale e' quello di Google (alla serata l'azienda nasce con il nome scritto iscrivendosi)
+        if (c.nome && c.nome !== azienda.nome && new URLSearchParams((window.location.hash || "").split("?")[1] || "").get("serata") === "1") {
+          const en = await mettiNome(c.nome);
+          if (!en) out.firstElementChild?.insertAdjacentHTML("beforeend", '<div style="font-size:12px;color:#64748b;margin-top:4px;">Sul sito il locale si chiama <b>' + esc(c.nome) + "</b>: lo cambi dal passo del sito.</div>");
+        }
         segna(true, dove || "Collegato");
       });
     };
