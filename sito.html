@@ -243,8 +243,31 @@ footer.piede a{color:var(--su-brand)}
                 + "</div>" : "")
             + "</div></section>"
           : "")
-      + (prenota ? '<div class="chiusura"><div class="in"><h2>Ti aspettiamo</h2>' + bottone() + "</div></div>" : "")
-      + '<footer><div class="in">' + e(nome) + ' · Sito creato con <a href="https://ristoflow-ai.com" target="_blank" rel="noopener">Ristoflow</a></div></footer>';
+      + (prenota ? '<section class="prenota" id="prenota"><div class="in"><h2>Prenota un tavolo</h2><p class="sotto">Scegli giorno, ora e quante persone: la conferma ti arriva subito.</p>'
+          + '<iframe id="modulo-prenota" title="Modulo di prenotazione di ' + e(nome) + '" data-src="' + e(prenota) + '"></iframe>'
+          + '<p class="altro">Non vedi il modulo? <a href="' + e(prenota) + '" target="_blank" rel="noopener">Apri la prenotazione a pagina intera</a>' + (waUrl ? ' oppure <a href="' + e(waUrl) + '" target="_blank" rel="noopener">scrivici su WhatsApp</a>' : "") + ".</p></div></section>" : "")
+      + '<footer class="piede"><div class="in"><div class="col">'
+      +   '<div><b class="n">' + e(nome) + "</b>" + (d.indirizzo ? "<span>" + e(d.indirizzo) + "</span>" : "") + (fatti.length > 1 ? '<span style="opacity:.75">' + e(fatti.slice(1).join(" · ")) + "</span>" : "") + "</div>"
+      +   ((telPulito || waUrl || ig) ? "<div><h3>Contatti</h3>" + (telPulito ? '<a href="tel:' + e(telPulito) + '">' + e(d.telefono) + "</a>" : "") + (waUrl ? '<a href="' + e(waUrl) + '" target="_blank" rel="noopener">WhatsApp</a>' : "") + (ig ? '<a href="https://www.instagram.com/' + e(ig) + '" target="_blank" rel="noopener">Instagram</a>' : "") + "</div>" : "")
+      +   "<div><h3>Il sito</h3>" + voci_nav.filter(function(v){ return v[0].charAt(0) === "#"; }).map(function(v){ return '<a href="' + e(v[0]) + '">' + e(v[1]) + "</a>"; }).join("") + (mappa ? '<a href="' + e(mappa) + '" target="_blank" rel="noopener">Come arrivare</a>' : "") + "</div>"
+      + '</div><div class="fine">© ' + new Date().getFullYear() + " " + e(nome) + ' · Sito creato con <a href="https://ristoflow-ai.com" target="_blank" rel="noopener">Ristoflow</a></div></div></footer>';
+
+    // menu a tendina: si apre dal pulsante, si chiude scegliendo una voce o con Esc
+    var ham = document.getElementById("ham"), tend = document.getElementById("tendina");
+    if (ham && tend) {
+      var apri = function(si){ tend.hidden = !si; ham.setAttribute("aria-expanded", si ? "true" : "false"); ham.setAttribute("aria-label", si ? "Chiudi il menu del sito" : "Apri il menu del sito"); };
+      ham.addEventListener("click", function(){ apri(tend.hidden); });
+      tend.addEventListener("click", function(ev){ if (ev.target.closest("a")) apri(false); });
+      document.addEventListener("keydown", function(ev){ if (ev.key === "Escape" && !tend.hidden) { apri(false); ham.focus(); } });
+    }
+    // modulo di prenotazione: si carica quando ci si avvicina, e prende l'altezza del suo contenuto
+    var mp = document.getElementById("modulo-prenota");
+    if (mp) {
+      var carica = function(){ if (mp.src) return; mp.src = mp.getAttribute("data-src");
+        setInterval(function(){ try { var doc = mp.contentDocument; if (!doc || !doc.body) return; if (!doc.getElementById("rf-nel-sito")) { var st = doc.createElement("style"); st.id = "rf-nel-sito"; st.textContent = ".pren-hero,.pren-footer{display:none!important}#app{padding-top:0!important;padding-bottom:0!important;min-height:0!important}.pren-page{min-height:0!important;background:transparent!important}body{background:transparent!important}"; doc.head.appendChild(st); } var fo = 0, sy = (mp.contentWindow.scrollY || 0); doc.querySelectorAll("#app .pren-card, #app .pren-header").forEach(function(x){ var r = x.getBoundingClientRect(); if (r.height) fo = Math.max(fo, r.bottom + sy); }); if (!fo) return; var h = Math.ceil(fo) + 28; if (h > 300 && Math.abs(h - mp.offsetHeight) > 8) mp.style.height = Math.min(h, 2600) + "px"; } catch (x) {} }, 700); };
+      if ("IntersectionObserver" in window) { var io = new IntersectionObserver(function(en){ if (en.some(function(x){ return x.isIntersecting; })) { io.disconnect(); carica(); } }, { rootMargin: "600px" }); io.observe(mp); } else carica();
+      pagina.addEventListener("click", function(ev){ var a = ev.target.closest('a[href="#prenota"]'); if (a) carica(); });
+    }
 
     // recensioni di Google: lette dal vivo (locale collegato con "Trova il tuo locale"), con autore e rimando a Google
     var rg = document.getElementById("rec-google");
