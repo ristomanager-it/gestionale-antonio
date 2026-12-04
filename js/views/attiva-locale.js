@@ -465,7 +465,9 @@ export async function render(container) {
     const li = passiEl.querySelector('[data-passo="listino"]');
     if (li) { li.querySelector(".al-tit").textContent = "📋 Il tuo menu"; if (!li.classList.contains("fatto")) li.querySelector(".al-sub").textContent = "Fotografa il menu: Tony crea piatti e prezzi"; }
     container.querySelector("#al-titolo").textContent = "🚀 Accendi il tuo locale";
-    container.querySelector("#al-sotto").textContent = (azienda.nome || "") + " · tre passi dal telefono, ognuno con un gesto.";
+    container.querySelector("#al-sotto").textContent = (azienda.nome || "") + " · quattro passi dal telefono, ognuno con un gesto.";
+  } else {
+    const rc = passiEl.querySelector('[data-passo="racconto"]'); if (rc) rc.remove(); delete stato.racconto;
   }
 
   aggiornaBarra();
