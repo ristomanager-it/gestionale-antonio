@@ -634,7 +634,7 @@ export async function render(container) {
       const r = await chiama("sito-accendi", { azienda_id: aziendaId, sede_id: sede?.id || null });
       crea.disabled = false;
       if (!r.ok) { es.innerHTML = '<span style="color:#dc2626;">❌ ' + esc(r.errore || "Non riuscito") + "</span>"; return; }
-      es.innerHTML = '<span style="color:#16a34a;">✅ Il tuo sito è acceso.</span>'
+      es.innerHTML = '<span style="color:#16a34a;">✅ Il tuo sito è scritto. Adesso mettici le foto, qui sotto, poi aprilo.</span>'
         + (!r.con_racconto ? ' <span style="color:#b45309;">Manca il racconto: fallo e poi riscrivi il sito, viene molto meglio.</span>' : "")
         + (!r.piatti ? ' <span style="color:#b45309;">Manca il menu: fotografalo e comparirà da solo.</span>' : "");
       mostra(r.slug);
