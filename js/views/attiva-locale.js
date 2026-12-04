@@ -381,6 +381,76 @@ export async function render(container) {
     };
   });
 
+  /* ---------- 7. Il racconto a voce (04/12: per ora solo nella versione serata) ----------
+     Tre domande, il titolare risponde parlando: locale-racconto trascrive e mette in ordine con le sue parole.
+     Si salva in azienda_identita (gc_why / gc_how / gc_what), da cui Tony scrive il sito e le campagne. */
+  const { data: ident } = await supabase.from("azienda_identita").select("gc_why, gc_how, gc_what").eq("azienda_id", aziendaId).maybeSingle();
+  const raccOk = !!(ident?.gc_why && ident?.gc_how && ident?.gc_what);
+  passo(7, "racconto", "🎙️ Racconta il tuo locale", raccOk ? "Raccontato" : "Tre domande, rispondi a voce: Tony scrive", raccOk, (b, segna) => {
+    b.innerHTML = `
+      <div style="font-size:14px;color:#334155;line-height:1.6;margin-bottom:10px;">
+        Premi il microfono e racconta, come lo diresti a un cliente:<br>
+        <b>1.</b> Perché hai aperto questo locale?<br>
+        <b>2.</b> Cosa fai in modo diverso dagli altri?<br>
+        <b>3.</b> Per cosa torna la gente da te?
+      </div>
+      <button id="al-racc-mic" class="al-btn" style="background:#7c3aed;">🎙️ Inizia a raccontare</button>
+      <div id="al-racc-stato" class="al-esito"></div>
+      <div class="al-lab">Perché hai aperto</div><textarea id="al-racc-why" class="al-in" rows="3">${esc(ident?.gc_why || "")}</textarea>
+      <div class="al-lab">Cosa fai di diverso</div><textarea id="al-racc-how" class="al-in" rows="3">${esc(ident?.gc_how || "")}</textarea>
+      <div class="al-lab">Per cosa torna la gente</div><textarea id="al-racc-what" class="al-in" rows="3">${esc(ident?.gc_what || "")}</textarea>
+      <div style="font-size:12px;color:#64748b;margin-top:6px;">Rileggi e correggi: sono le tue parole, finiranno sul tuo sito.</div>
+      <div style="margin-top:10px;"><button id="al-racc-salva" class="al-btn">Salva il racconto</button></div>
+      <div id="al-racc-esito" class="al-esito"></div>`;
+    const mic = b.querySelector("#al-racc-mic"), st = b.querySelector("#al-racc-stato");
+    let rec = null, pezzi = [], fermo = null;
+    const ferma = () => { if (rec && rec.state !== "inactive") rec.stop(); };
+    mic.onclick = async () => {
+      if (rec && rec.state !== "inactive") { ferma(); return; }
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { st.innerHTML = '<span style="color:#b45309;">Su questo telefono il microfono non parte: scrivi le tre risposte qui sotto.</span>'; return; }
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch (e) { st.innerHTML = '<span style="color:#b45309;">Microfono non autorizzato: consentilo, oppure scrivi le tre risposte qui sotto.</span>'; return; }
+      let mime = "audio/webm;codecs=opus";
+      if (!MediaRecorder.isTypeSupported(mime)) mime = "audio/webm";
+      if (!MediaRecorder.isTypeSupported(mime)) mime = "audio/mp4";
+      pezzi = [];
+      rec = new MediaRecorder(stream, { mimeType: mime });
+      rec.ondataavailable = (e) => { if (e.data.size > 0) pezzi.push(e.data); };
+      rec.onstop = async () => {
+        clearTimeout(fermo);
+        stream.getTracks().forEach((t) => t.stop());
+        mic.textContent = "🎙️ Racconta di nuovo"; mic.style.background = "#7c3aed"; mic.disabled = true;
+        st.innerHTML = '<span style="color:#7c3aed;">🤖 Tony sta ascoltando e mette in ordine…</span>';
+        const audio = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(new Blob(pezzi, { type: mime.split(";")[0] })); });
+        const r = audio ? await chiama("locale-racconto", { azienda_id: aziendaId, audio }) : { ok: false, errore: "Registrazione non riuscita" };
+        mic.disabled = false;
+        if (!r.ok) { st.innerHTML = '<span style="color:#dc2626;">❌ ' + esc(r.errore || "Non riuscito") + "</span>"; return; }
+        if (r.perche) b.querySelector("#al-racc-why").value = r.perche;
+        if (r.come) b.querySelector("#al-racc-how").value = r.come;
+        if (r.cosa) b.querySelector("#al-racc-what").value = r.cosa;
+        const manca = [!r.perche && "perché hai aperto", !r.come && "cosa fai di diverso", !r.cosa && "per cosa torna la gente"].filter(Boolean);
+        st.innerHTML = '<span style="color:#16a34a;">✅ Fatto: rileggi qui sotto e salva.</span>'
+          + (manca.length ? ' <span style="color:#b45309;">Non ho sentito: ' + manca.join(", ") + ". Scrivilo o racconta di nuovo.</span>" : "");
+      };
+      rec.start(250);
+      mic.textContent = "⏹ Ho finito"; mic.style.background = "#dc2626";
+      st.innerHTML = '<span style="color:#dc2626;">🔴 Ti ascolto… premi "Ho finito" quando hai detto tutto (massimo 2 minuti).</span>';
+      fermo = setTimeout(ferma, 120000);
+    };
+    b.querySelector("#al-racc-salva").onclick = async (ev) => {
+      const why = b.querySelector("#al-racc-why").value.trim(), how = b.querySelector("#al-racc-how").value.trim(), what = b.querySelector("#al-racc-what").value.trim();
+      const es = b.querySelector("#al-racc-esito");
+      if (!why && !how && !what) { es.innerHTML = '<span style="color:#dc2626;">Racconta a voce o scrivi almeno una risposta.</span>'; return; }
+      ev.target.disabled = true;
+      const { error } = await supabase.from("azienda_identita").upsert({ azienda_id: aziendaId, gc_why: why || null, gc_how: how || null, gc_what: what || null, updated_at: new Date().toISOString() }, { onConflict: "azienda_id" });
+      ev.target.disabled = false;
+      if (error) { es.innerHTML = '<span style="color:#dc2626;">❌ ' + esc(error.message) + "</span>"; return; }
+      es.innerHTML = '<span style="color:#16a34a;">✅ Racconto salvato: Tony lo usa per scrivere il tuo sito.</span>';
+      segna(!!(why && how && what), why && how && what ? "Raccontato" : "Manca ancora qualche risposta");
+    };
+  });
+
   // 04/12: versione SERATA (#/attiva-locale?serata=1, ci arriva chi accende il locale dalla scheda della serata).
   // Al tavolo restano solo i passi che fanno vedere il locale vivo, in quest'ordine: menu da foto, orari, sala e tavoli.
   // Partita IVA, staff, cassa e stampanti si fanno dopo, dalla versione completa.
