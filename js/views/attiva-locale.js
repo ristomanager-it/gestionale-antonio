@@ -57,8 +57,8 @@ export async function render(container) {
       @media(max-width:520px){.al-grid{grid-template-columns:1fr}}
     </style>
     <div class="al-wrap">
-      <div style="font-size:22px;font-weight:800;color:#0f172a;">🚀 Attiva il tuo locale</div>
-      <div style="font-size:13px;color:#64748b;margin:2px 0 10px;">${esc(azienda.nome || "")} · sei passi, ognuno con un gesto. Puoi farli in qualsiasi ordine.</div>
+      <div id="al-titolo" style="font-size:22px;font-weight:800;color:#0f172a;">🚀 Attiva il tuo locale</div>
+      <div id="al-sotto" style="font-size:13px;color:#64748b;margin:2px 0 10px;">${esc(azienda.nome || "")} · sei passi, ognuno con un gesto. Puoi farli in qualsiasi ordine.</div>
       <div style="height:8px;background:#e5e7eb;border-radius:999px;overflow:hidden;margin-bottom:16px;"><div id="al-barra" style="height:100%;width:0;background:#16a34a;transition:width .4s;"></div></div>
       <div id="al-passi"></div>
       <div style="margin-top:18px;"><a href="#/home" style="font-size:13px;color:#0E5A7A;text-decoration:none;font-weight:700;">← Torna alla home</a></div>
