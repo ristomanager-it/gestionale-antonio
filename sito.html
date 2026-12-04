@@ -208,7 +208,9 @@ footer.piede a{color:var(--su-brand)}
     var foto = (d.foto || []).map(okUrl).filter(Boolean).filter(function(u){ return u !== cover; }).slice(0, 6);
 
     pagina.innerHTML =
-      '<div class="barra"><div class="in"><b>' + e(nome) + "</b>" + bottone("mini") + "</div></div>"
+      '<div class="barra"><div class="in"><b>' + e(nome) + '</b><div class="dx">' + bottone("mini")
+      +   '<button class="ham" type="button" id="ham" aria-label="Apri il menu del sito" aria-expanded="false" aria-controls="tendina"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></div>'
+      +   '<nav class="tendina" id="tendina" aria-label="Sezioni del sito" hidden><div class="in">' + voci_nav.map(function(v){ return '<a href="' + e(v[0]) + '"' + (v[0].charAt(0) === "#" ? "" : ' target="_blank" rel="noopener"') + ">" + e(v[1]) + "</a>"; }).join("") + "</div></nav></div>"
       + '<header class="hero' + (cover ? " foto" : "") + '"' + (cover ? ' style="--cover:url(&quot;' + e(cover) + '&quot;)"' : "") + '><div class="in">'
       +   '<div class="occhiello">' + e(nome) + "</div>"
       +   "<h1>" + e(d.hero_titolo || nome) + "</h1>"
