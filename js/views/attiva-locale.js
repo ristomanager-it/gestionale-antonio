@@ -523,6 +523,18 @@ export async function render(container) {
   /* ---------- 8. Il sito con un tocco (04/12: per ora solo nella versione serata) ----------
      sito-accendi fa scrivere a Tony i testi dal racconto e dal menu e li salva in sito_config;
      il sito si vede subito su sito.html?l=<slug>, con menu, orari e prenotazione letti dal vivo. */
+  // 4/12 sera: il nome del locale, uno solo ovunque (azienda, sede, sito con un tocco). Un sito pubblicato a mano non si tocca.
+  const mettiNome = async (nome) => {
+    nome = String(nome || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    if (nome.length < 2) return "Scrivi il nome del locale.";
+    const r = await supabase.from("aziende").update({ nome }).eq("id", aziendaId);
+    if (r.error) return r.error.message;
+    if (sede?.id) await supabase.from("sedi").update({ nome }).eq("id", sede.id);
+    await supabase.from("sito_config").update({ nome, updated_at: new Date().toISOString() }).eq("azienda_id", aziendaId).is("repo_github", null).is("dominio", null);
+    azienda.nome = nome; if (sede) sede.nome = nome;
+    const so = container.querySelector("#al-sotto"); if (so && so.textContent.includes(" · ")) so.textContent = nome + " · " + so.textContent.split(" · ").slice(1).join(" · ");
+    return null;
+  };
   const { data: sitoC } = await supabase.from("sito_config").select("slug").eq("azienda_id", aziendaId).order("updated_at", { ascending: false }).limit(1).maybeSingle();
   passo(8, "sito", "🌐 Il tuo sito", sitoC?.slug ? "Acceso" : "Un tocco: Tony lo scrive con il tuo racconto e il tuo menu", !!sitoC?.slug, (b, segna) => {
     const indirizzo = (slug) => "https://app.ristoflow-ai.com/sito.html?l=" + encodeURIComponent(slug);
