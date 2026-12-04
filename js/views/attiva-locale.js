@@ -617,6 +617,136 @@ export async function render(container) {
     };
   });
 
+  /* ---------- 9. Quanto ti costa un piatto (04/12: per ora solo nella versione serata) ----------
+     Il titolare sceglie un piatto del suo menu e dice cosa ci mette in una porzione. piatto-costo mette in ordine gli
+     ingredienti e STIMA i prezzi all'ingrosso (un locale appena acceso non ha ancora le sue fatture): lui corregge quelli
+     che conosce e il conto si rifa' qui. Solo materia prima, per scelta: personale ed energia stanno nel calcolo completo
+     delle ricette. La stima resta in piatto_costo_stime. */
+  passo(9, "piatto", "💶 Quanto ti costa un piatto", "Scegli il piatto che vendi di più e dimmi cosa ci metti", false, async (b, segna) => {
+    b.innerHTML = '<div style="font-size:13px;color:#64748b;">Un momento…</div>';
+    const [{ data: catsP }, { data: prodP }] = await Promise.all([
+      supabase.from("categorie_vendita").select("id, nome, reparto_stampa, ordine").eq("azienda_id", aziendaId).order("ordine"),
+      supabase.from("prodotti_vendita").select("id, nome, prezzo_base, categoria_vendita_id, ordine").eq("azienda_id", aziendaId).eq("attivo", true).order("ordine").limit(400),
+    ]);
+    const prodotti = prodP || [];
+    const opzioni = (catsP || []).filter((c) => c.reparto_stampa !== "bar").map((c) => {
+      const ps = prodotti.filter((p) => p.categoria_vendita_id === c.id);
+      return ps.length ? '<optgroup label="' + esc(c.nome) + '">' + ps.map((p) => '<option value="' + esc(p.id) + '">' + esc(p.nome) + "</option>").join("") + "</optgroup>" : "";
+    }).join("");
+    const euro = (n) => "€ " + (Math.round((Number(n) || 0) * 100) / 100).toFixed(2).replace(".", ",");
+    b.innerHTML = `
+      <div class="al-lab" style="margin-top:0;">Il piatto</div>
+      ${opzioni ? '<select id="al-pc-piatto" class="al-in"><option value="">Scegli dal tuo menu…</option>' + opzioni + "</select>"
+                : '<input id="al-pc-nome" class="al-in" placeholder="Nome del piatto (carica il menu per sceglierlo da lì)">'}
+      <div class="al-lab">A quanto lo vendi (€)</div>
+      <input id="al-pc-prezzo" class="al-in" inputmode="decimal" placeholder="Es. 12,00" style="max-width:160px;">
+      <div style="font-size:14px;color:#334155;line-height:1.6;margin:12px 0 8px;">Premi il microfono e dimmi cosa metti in <b>una porzione</b>, con i grammi se li sai. Per esempio: «120 grammi di tonnarelli, 40 di pecorino, pepe».</div>
+      <button id="al-pc-mic" class="al-btn" style="background:#7c3aed;">🎙️ Dimmi gli ingredienti</button>
+      <div id="al-pc-stato" class="al-esito"></div>
+      <div class="al-lab">Oppure scrivili</div>
+      <textarea id="al-pc-testo" class="al-in" rows="2" placeholder="120 g tonnarelli, 40 g pecorino, pepe"></textarea>
+      <div style="margin-top:8px;"><button id="al-pc-calcola" class="al-btn sec">Calcola dal testo</button></div>
+      <div id="al-pc-out" style="margin-top:12px;"></div>`;
+    const sel = b.querySelector("#al-pc-piatto"), inNome = b.querySelector("#al-pc-nome"), inPrezzo = b.querySelector("#al-pc-prezzo");
+    const st = b.querySelector("#al-pc-stato"), out = b.querySelector("#al-pc-out"), mic = b.querySelector("#al-pc-mic");
+    if (sel) sel.onchange = () => { const p = prodotti.find((x) => x.id === sel.value); if (p && Number(p.prezzo_base)) inPrezzo.value = Number(p.prezzo_base).toFixed(2).replace(".", ","); };
+    const piattoScelto = () => sel ? (prodotti.find((x) => x.id === sel.value)?.nome || "") : (inNome?.value || "").trim();
+    const numero = (v) => { const n = Number(String(v ?? "").replace(",", ".")); return isFinite(n) && n > 0 ? n : 0; };
+
+    let stima = null, stimaId = null, salvaTra = null;
+    const conto = () => {
+      const costo = stima.ingredienti.reduce((s, x) => s + numero(x.grammi) / 1000 * numero(x.prezzo_kg), 0);
+      const prezzo = numero(inPrezzo.value), netto = prezzo / 1.1;
+      return { costo, prezzo, netto, resta: netto - costo, pct: netto > 0 ? costo / netto * 100 : 0 };
+    };
+    const salva = () => {
+      clearTimeout(salvaTra);
+      salvaTra = setTimeout(async () => {
+        const c = conto();
+        const riga = { azienda_id: aziendaId, sede_id: sede?.id || null, prodotto_vendita_id: sel?.value || null, piatto: stima.piatto, prezzo_vendita: c.prezzo || null,
+          costo_materia: Math.round(c.costo * 100) / 100, food_cost_pct: c.prezzo ? Math.round(c.pct * 100) / 100 : null, ingredienti: stima.ingredienti, trascrizione: stima.trascrizione || null, updated_at: new Date().toISOString() };
+        if (stimaId) await supabase.from("piatto_costo_stime").update(riga).eq("id", stimaId);
+        else { const { data } = await supabase.from("piatto_costo_stime").insert(riga).select("id").single(); stimaId = data?.id || null; }
+      }, 900);
+    };
+    const testa = () => {
+      const c = conto(), box = out.querySelector("#al-pc-testa");
+      if (!box) return;
+      box.innerHTML = '<div style="font-size:13px;color:#64748b;">' + esc(stima.piatto) + " · materia prima per una porzione</div>"
+        + '<div style="font-size:34px;font-weight:800;color:#0f172a;line-height:1.1;margin-top:2px;">' + euro(c.costo) + "</div>"
+        + (c.prezzo ? '<div style="font-size:14px;color:#334155;margin-top:8px;line-height:1.55;">Lo vendi a <b>' + euro(c.prezzo) + "</b> (" + euro(c.netto) + " senza IVA).<br>Tolta la materia prima ti restano <b>" + euro(c.resta) + "</b> a piatto: la materia prima pesa il <b>" + String(Math.round(c.pct * 10) / 10).replace(".", ",") + "%</b> del prezzo.</div>"
+                    : '<div style="font-size:13px;color:#b45309;margin-top:8px;">Scrivi a quanto lo vendi e ti dico quanto ti resta.</div>');
+    };
+    const mostra = () => {
+      out.innerHTML = '<div id="al-pc-testa" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;"></div>'
+        + '<div style="margin-top:12px;display:grid;grid-template-columns:1fr 64px 72px 62px;gap:6px 8px;align-items:center;font-size:13px;">'
+        + '<div style="font-weight:700;color:#64748b;">Ingrediente</div><div style="font-weight:700;color:#64748b;">grammi</div><div style="font-weight:700;color:#64748b;">€ al kg</div><div style="font-weight:700;color:#64748b;text-align:right;">costo</div>'
+        + stima.ingredienti.map((x, i) => '<div style="color:#0f172a;min-width:0;overflow-wrap:anywhere;">' + esc(x.nome) + (x.quantita_stimata ? ' <span title="quantità stimata" style="color:#b45309;">*</span>' : "") + "</div>"
+            + '<input class="al-in" style="padding:6px 6px;font-size:14px;" inputmode="decimal" data-g="' + i + '" aria-label="Grammi di ' + esc(x.nome) + '" value="' + String(x.grammi).replace(".", ",") + '">'
+            + '<input class="al-in" style="padding:6px 6px;font-size:14px;" inputmode="decimal" data-k="' + i + '" aria-label="Euro al chilo di ' + esc(x.nome) + '" value="' + String(x.prezzo_kg).replace(".", ",") + '">'
+            + '<div data-c="' + i + '" style="text-align:right;font-variant-numeric:tabular-nums;">' + euro(x.grammi / 1000 * x.prezzo_kg) + "</div>").join("")
+        + "</div>"
+        + '<div style="font-size:12px;color:#64748b;margin-top:10px;line-height:1.5;">I prezzi sono una <b>stima</b> dei prezzi medi all\'ingrosso: correggi quelli che conosci e il conto si rifà da solo.'
+        + (stima.ingredienti.some((x) => x.quantita_stimata) ? " Con <span style=\"color:#b45309;\">*</span> le quantità che ho messo io perché non le hai dette." : "")
+        + " È solo la materia prima: personale ed energia non ci sono.</div>";
+      testa();
+      out.querySelectorAll("[data-g],[data-k]").forEach((inp) => inp.addEventListener("input", () => {
+        const i = Number(inp.dataset.g ?? inp.dataset.k), x = stima.ingredienti[i];
+        if (inp.dataset.g !== undefined) { x.grammi = numero(inp.value); x.quantita_stimata = false; } else x.prezzo_kg = numero(inp.value);
+        x.costo = Math.round(x.grammi / 1000 * x.prezzo_kg * 100) / 100;
+        out.querySelector('[data-c="' + i + '"]').textContent = euro(x.grammi / 1000 * x.prezzo_kg);
+        testa(); salva();
+      }));
+    };
+    inPrezzo.addEventListener("input", () => { if (stima) { testa(); salva(); } });
+
+    const calcola = async (corpo) => {
+      const piatto = piattoScelto();
+      if (!piatto) { st.innerHTML = '<span style="color:#dc2626;">Scegli prima il piatto.</span>'; return; }
+      st.innerHTML = '<span style="color:#7c3aed;">🤖 Tony fa il conto…</span>';
+      const r = await chiama("piatto-costo", Object.assign({ azienda_id: aziendaId, piatto }, corpo));
+      if (!r.ok) { st.innerHTML = '<span style="color:#dc2626;">❌ ' + esc(r.errore || "Non riuscito") + "</span>"; return; }
+      st.innerHTML = "";
+      stima = { piatto: r.piatto, ingredienti: r.ingredienti, trascrizione: r.trascrizione }; stimaId = null;
+      if (!b.querySelector("#al-pc-testo").value.trim() && r.trascrizione) b.querySelector("#al-pc-testo").value = r.trascrizione;
+      mostra(); salva();
+      segna(true, r.piatto + ": " + euro(conto().costo) + " di materia prima");
+    };
+    b.querySelector("#al-pc-calcola").onclick = () => {
+      const testo = b.querySelector("#al-pc-testo").value.trim();
+      if (testo.length < 8) { st.innerHTML = '<span style="color:#dc2626;">Scrivi gli ingredienti, anche solo tre o quattro.</span>'; return; }
+      calcola({ testo });
+    };
+    let rec = null, pezzi = [], fermo = null;
+    mic.onclick = async () => {
+      if (rec && rec.state !== "inactive") { rec.stop(); return; }
+      if (!piattoScelto()) { st.innerHTML = '<span style="color:#dc2626;">Scegli prima il piatto.</span>'; return; }
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { st.innerHTML = '<span style="color:#b45309;">Su questo telefono il microfono non parte: scrivi gli ingredienti qui sotto.</span>'; return; }
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch (e) { st.innerHTML = '<span style="color:#b45309;">Microfono non autorizzato: consentilo, oppure scrivi gli ingredienti qui sotto.</span>'; return; }
+      let mime = "audio/webm;codecs=opus";
+      if (!MediaRecorder.isTypeSupported(mime)) mime = "audio/webm";
+      if (!MediaRecorder.isTypeSupported(mime)) mime = "audio/mp4";
+      pezzi = [];
+      rec = new MediaRecorder(stream, { mimeType: mime });
+      rec.ondataavailable = (e) => { if (e.data.size > 0) pezzi.push(e.data); };
+      rec.onstop = async () => {
+        clearTimeout(fermo);
+        stream.getTracks().forEach((t) => t.stop());
+        mic.textContent = "🎙️ Ripeti gli ingredienti"; mic.style.background = "#7c3aed"; mic.disabled = true;
+        const audio = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(new Blob(pezzi, { type: mime.split(";")[0] })); });
+        b.querySelector("#al-pc-testo").value = "";
+        if (audio) await calcola({ audio }); else st.innerHTML = '<span style="color:#dc2626;">Registrazione non riuscita.</span>';
+        mic.disabled = false;
+      };
+      rec.start(250);
+      mic.textContent = "⏹ Ho finito"; mic.style.background = "#dc2626";
+      st.innerHTML = '<span style="color:#dc2626;">🔴 Ti ascolto… premi "Ho finito" quando li hai detti tutti.</span>';
+      fermo = setTimeout(() => { if (rec && rec.state !== "inactive") rec.stop(); }, 60000);
+    };
+  });
+
   // 04/12: versione SERATA (#/attiva-locale?serata=1, ci arriva chi accende il locale dalla scheda della serata).
   // Al tavolo restano solo i passi che fanno vedere il locale vivo, in quest'ordine: menu da foto, orari, sala e tavoli, racconto a voce.
   // Partita IVA, staff, cassa e stampanti si fanno dopo, dalla versione completa.
