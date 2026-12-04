@@ -197,6 +197,7 @@ footer a{color:var(--mut)}
           : "")
       + (foto.length ? '<section style="padding-top:0"><div class="in"><h2>I nostri piatti</h2><div class="galleria">' + foto.map(function(u){ return '<img src="' + e(u) + '" alt="' + e(nome) + '" loading="lazy">'; }).join("") + "</div></div></section>" : "")
       + menuHtml
+      + recHtml
       + ((haOrari || d.indirizzo || telPulito || ig)
           ? '<section><div class="in due">'
             + (haOrari ? "<div><h2>Orari</h2>" + stato + '<table class="orari">' + righeOrari + "</table></div>" : "")
