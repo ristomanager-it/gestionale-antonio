@@ -457,6 +457,40 @@ export async function render(container) {
     };
   });
 
+  /* ---------- 8. Il sito con un tocco (04/12: per ora solo nella versione serata) ----------
+     sito-accendi fa scrivere a Tony i testi dal racconto e dal menu e li salva in sito_config;
+     il sito si vede subito su sito.html?l=<slug>, con menu, orari e prenotazione letti dal vivo. */
+  const { data: sitoC } = await supabase.from("sito_config").select("slug").eq("azienda_id", aziendaId).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+  passo(8, "sito", "🌐 Il tuo sito", sitoC?.slug ? "Acceso" : "Un tocco: Tony lo scrive con il tuo racconto e il tuo menu", !!sitoC?.slug, (b, segna) => {
+    const indirizzo = (slug) => "https://app.ristoflow-ai.com/sito.html?l=" + encodeURIComponent(slug);
+    b.innerHTML = `
+      <div style="font-size:14px;color:#334155;line-height:1.6;margin-bottom:10px;">Tony scrive il tuo sito con le tue parole: il racconto, il menu, gli orari e il pulsante per prenotare. Ci mette pochi secondi.</div>
+      <button id="al-sito-crea" class="al-btn" style="background:#7c3aed;">✨ Crea il mio sito</button>
+      <div id="al-sito-esito" class="al-esito"></div>
+      <div id="al-sito-out"></div>`;
+    const out = b.querySelector("#al-sito-out"), es = b.querySelector("#al-sito-esito"), crea = b.querySelector("#al-sito-crea");
+    const mostra = (slug) => {
+      const u = indirizzo(slug);
+      out.innerHTML = '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;margin-top:8px;">'
+        + '<a class="al-btn" style="display:block;text-align:center;text-decoration:none;background:#16a34a;" href="' + esc(u) + '" target="_blank" rel="noopener">🌐 Apri il mio sito</a>'
+        + '<div style="font-size:12px;color:#166534;margin-top:8px;word-break:break-all;">' + esc(u) + "</div>"
+        + '<div style="font-size:12px;color:#64748b;margin-top:6px;">Se cambi un prezzo o un orario, il sito si aggiorna da solo.</div></div>';
+      crea.textContent = "✨ Riscrivi il sito";
+    };
+    if (sitoC?.slug) mostra(sitoC.slug);
+    crea.onclick = async () => {
+      crea.disabled = true; es.innerHTML = '<span style="color:#7c3aed;">🤖 Tony sta scrivendo il tuo sito…</span>';
+      const r = await chiama("sito-accendi", { azienda_id: aziendaId, sede_id: sede?.id || null });
+      crea.disabled = false;
+      if (!r.ok) { es.innerHTML = '<span style="color:#dc2626;">❌ ' + esc(r.errore || "Non riuscito") + "</span>"; return; }
+      es.innerHTML = '<span style="color:#16a34a;">✅ Il tuo sito è acceso.</span>'
+        + (!r.con_racconto ? ' <span style="color:#b45309;">Manca il racconto: fallo e poi riscrivi il sito, viene molto meglio.</span>' : "")
+        + (!r.piatti ? ' <span style="color:#b45309;">Manca il menu: fotografalo e comparirà da solo.</span>' : "");
+      mostra(r.slug);
+      segna(true, "Acceso");
+    };
+  });
+
   // 04/12: versione SERATA (#/attiva-locale?serata=1, ci arriva chi accende il locale dalla scheda della serata).
   // Al tavolo restano solo i passi che fanno vedere il locale vivo, in quest'ordine: menu da foto, orari, sala e tavoli, racconto a voce.
   // Partita IVA, staff, cassa e stampanti si fanno dopo, dalla versione completa.
