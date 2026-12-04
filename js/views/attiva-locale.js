@@ -228,7 +228,7 @@ export async function render(container) {
   passo(4, "listino", "📋 Il listino", nProd ? (nProd + " prodotti in cassa") : "Fotografa il menu: Tony crea piatti, prezzi, IVA e reparti", !!nProd, (b, segna) => {
     let proposta = null;
     b.innerHTML = `
-      <div style="font-size:13px;color:#475569;margin-bottom:8px;">Fotografa tutte le pagine del menu (fino a 6). Tony crea le categorie, i piatti con i prezzi, l'IVA e dove esce la comanda (cucina, bar, pizzeria, pasticceria). Completa anche il profilo RistoflowBook.</div>
+      <div style="font-size:13px;color:#475569;margin-bottom:8px;">Fotografa tutte le pagine del menu, una dopo l'altra (fino a 6), poi falle leggere insieme. Tony crea le categorie, i piatti con i prezzi, l'IVA e dove esce la comanda (cucina, bar, pizzeria, pasticceria). Completa anche il profilo RistoflowBook.</div>
       <input type="file" id="al-menu" accept="image/*" multiple style="display:none;">
       <button id="al-menu-btn" class="al-btn" style="background:#7c3aed;">📷 Fotografa il menu</button>
       <div id="al-menu-out" style="margin-top:10px;"></div>`;
