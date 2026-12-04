@@ -153,7 +153,8 @@ footer a{color:var(--mut)}
     }
 
     var punti = (d.hl || []).filter(function(h){ return h && h.titolo; });
-    var mappa = d.indirizzo ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(nome + ", " + d.indirizzo) : null;
+    // la mappa: il link ufficiale di Google se il locale e' collegato, altrimenti una ricerca per nome e indirizzo
+    var mappa = /^https:\/\/[^\s"'<>]+$/.test(String(d.maps_url || "")) ? String(d.maps_url) : (d.indirizzo ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(nome + ", " + d.indirizzo) : null);
     var telPulito = String(d.telefono || "").replace(/[^0-9+]/g, "");
     // pulsante WhatsApp: solo se il numero e' un cellulare italiano (39 3xx...)
     var waNum = (function(){ var n = telPulito.replace(/[^0-9]/g, ""); if (!n) return ""; if (n.indexOf("00") === 0) n = n.slice(2); if (n.length <= 10 && n.charAt(0) === "3") n = "39" + n; return (n.indexOf("393") === 0 && n.length >= 11 && n.length <= 13) ? n : ""; })();
