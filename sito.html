@@ -172,6 +172,8 @@ footer a{color:var(--mut)}
       recHtml = '<section><div class="in"><h2>Cosa dicono di noi</h2>'
         + (rc.n && rc.media ? '<div class="rec-media"><b>' + String(rc.media).replace(".", ",") + "</b>" + stelle(rc.media) + "<span>" + rc.n + (rc.n === 1 ? " recensione" : " recensioni") + "</span></div>" : "")
         + '<div class="recs">' + recLista.slice(0, 6).map(scheda).join("") + "</div></div></section>";
+    } else if (d.google) {
+      recHtml = '<div id="rec-google"></div>';   // si riempie sotto, con le recensioni lette da Google
     } else if (anteprima) {
       recHtml = '<section><div class="in"><h2>Cosa dicono di noi</h2><div class="esempio">'
         + '<p class="avviso">Esempio, lo vedi solo tu. Qui compaiono le recensioni vere dei tuoi clienti: Tony le prende dalla tua scheda Google e tu scegli quali mostrare. Finché non ci sono, questa sezione sul sito non appare.</p>'
