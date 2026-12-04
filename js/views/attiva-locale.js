@@ -452,7 +452,7 @@ export async function render(container) {
   });
 
   // 04/12: versione SERATA (#/attiva-locale?serata=1, ci arriva chi accende il locale dalla scheda della serata).
-  // Al tavolo restano solo i passi che fanno vedere il locale vivo, in quest'ordine: menu da foto, orari, sala e tavoli.
+  // Al tavolo restano solo i passi che fanno vedere il locale vivo, in quest'ordine: menu da foto, orari, sala e tavoli, racconto a voce.
   // Partita IVA, staff, cassa e stampanti si fanno dopo, dalla versione completa.
   const serata = new URLSearchParams((window.location.hash || "").split("?")[1] || "").get("serata") === "1";
   if (serata) {
