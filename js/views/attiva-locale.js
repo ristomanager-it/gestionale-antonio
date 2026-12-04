@@ -493,6 +493,56 @@ export async function render(container) {
         + '<div style="font-size:12px;color:#166534;margin-top:8px;word-break:break-all;">' + esc(u) + "</div>"
         + '<div style="font-size:12px;color:#64748b;margin-top:6px;">Se cambi un prezzo o un orario, il sito si aggiorna da solo.</div></div>';
       crea.textContent = "✨ Riscrivi il sito";
+      disegnaFoto();
+    };
+    // 04/12: le foto del sito. Dalla galleria del telefono, fino a 6; la prima fa da copertina.
+    // Stanno in sito_config (foto_cover + foto_locale), gli stessi campi del costruttore completo.
+    let fotoSito = null;
+    const disegnaFoto = async () => {
+      let box = b.querySelector("#al-sito-foto");
+      if (!box) { box = document.createElement("div"); box.id = "al-sito-foto"; box.style.marginTop = "12px"; b.appendChild(box); }
+      if (!fotoSito || !fotoSito.id) {
+        const { data: sc0 } = await supabase.from("sito_config").select("id, foto_cover, foto_locale").eq("azienda_id", aziendaId).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+        fotoSito = { id: sc0?.id || null, lista: [sc0?.foto_cover].concat(Array.isArray(sc0?.foto_locale) ? sc0.foto_locale : []).filter(Boolean).filter((u, i, a) => a.indexOf(u) === i) };
+      }
+      const n = fotoSito.lista.length;
+      box.innerHTML = '<div class="al-lab">Le foto del tuo locale ' + (n ? "(" + n + " di 6)" : "(facoltative, ma il sito cambia faccia)") + "</div>"
+        + '<div style="display:flex;gap:10px;flex-wrap:wrap;">' + fotoSito.lista.map((u, i) => '<div style="position:relative;"><img src="' + esc(u) + '" alt="" style="width:76px;height:76px;object-fit:cover;border-radius:10px;display:block;' + (i === 0 ? "outline:3px solid #16a34a;" : "") + '"><button data-via="' + i + '" aria-label="Togli la foto" style="position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:none;background:#0f172a;color:#fff;font-weight:700;cursor:pointer;">✕</button></div>').join("") + "</div>"
+        + (n ? '<div style="font-size:12px;color:#64748b;margin-top:6px;">La prima, con il bordo verde, fa da copertina.</div>' : "")
+        + (n < 6 ? '<input type="file" id="al-sito-file" accept="image/*" multiple style="display:none;"><button id="al-sito-foto-btn" class="al-btn sec" style="margin-top:8px;">📸 Aggiungi foto</button>' : "")
+        + '<div id="al-sito-foto-esito" class="al-esito"></div>';
+      const salvaFoto = async () => {
+        const { error } = await supabase.from("sito_config").update({ foto_cover: fotoSito.lista[0] || null, foto_locale: fotoSito.lista.slice(1), updated_at: new Date().toISOString() }).eq("id", fotoSito.id);
+        return error;
+      };
+      box.querySelectorAll("[data-via]").forEach((x) => x.onclick = async () => { fotoSito.lista.splice(Number(x.dataset.via), 1); await salvaFoto(); disegnaFoto(); });
+      const file = box.querySelector("#al-sito-file"), bt = box.querySelector("#al-sito-foto-btn"), fe = box.querySelector("#al-sito-foto-esito");
+      if (bt) bt.onclick = () => file.click();
+      if (file) file.onchange = async () => {
+        const scelti = Array.from(file.files || []).slice(0, 6 - fotoSito.lista.length);
+        file.value = "";
+        if (!scelti.length || !fotoSito.id) return;
+        bt.disabled = true;
+        let fatte = 0, problema = "";
+        for (const f of scelti) {
+          fe.innerHTML = '<span style="color:#7c3aed;">Carico la foto ' + (fatte + 1) + " di " + scelti.length + "…</span>";
+          try {
+            let g = f;
+            try { const m = await import("../utils/immagini.js"); g = await m.comprimiImmagine(f, { latoMax: 1800, pesoObiettivo: 500 * 1024 }); } catch (e) { /* originale */ }
+            const nomeFile = "sito/" + aziendaId + "/" + Date.now() + "-" + fatte + ".jpg";
+            const up = await supabase.storage.from("media-aziende").upload(nomeFile, g, { contentType: g.type || "image/jpeg", upsert: false });
+            if (up.error) throw up.error;
+            fotoSito.lista.push(supabase.storage.from("media-aziende").getPublicUrl(nomeFile).data.publicUrl);
+            fatte++;
+          } catch (e) { problema = String(e?.message || e); }
+        }
+        const err = fatte ? await salvaFoto() : null;
+        await disegnaFoto();
+        const fe2 = b.querySelector("#al-sito-foto-esito");
+        if (fe2) fe2.innerHTML = (fatte && !err ? '<span style="color:#16a34a;">✅ ' + fatte + (fatte === 1 ? " foto aggiunta" : " foto aggiunte") + " al sito.</span> " : "")
+          + (err ? '<span style="color:#dc2626;">❌ ' + esc(err.message) + "</span>" : "")
+          + (problema ? '<span style="color:#dc2626;">Una foto non è stata caricata: ' + esc(problema) + "</span>" : "");
+      };
     };
     if (sitoC?.slug) mostra(sitoC.slug);
     crea.onclick = async () => {
