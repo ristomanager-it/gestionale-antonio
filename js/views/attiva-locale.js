@@ -381,6 +381,23 @@ export async function render(container) {
     };
   });
 
+  // 04/12: versione SERATA (#/attiva-locale?serata=1, ci arriva chi accende il locale dalla scheda della serata).
+  // Al tavolo restano solo i passi che fanno vedere il locale vivo, in quest'ordine: menu da foto, orari, sala e tavoli.
+  // Partita IVA, staff, cassa e stampanti si fanno dopo, dalla versione completa.
+  const serata = new URLSearchParams((window.location.hash || "").split("?")[1] || "").get("serata") === "1";
+  if (serata) {
+    ["dati", "staff", "cassa"].forEach((id) => { const el = passiEl.querySelector('[data-passo="' + id + '"]'); if (el) el.remove(); delete stato[id]; });
+    ["listino", "orari", "sala"].forEach((id, i) => {
+      const el = passiEl.querySelector('[data-passo="' + id + '"]'); if (!el) return;
+      passiEl.appendChild(el);
+      if (!el.classList.contains("fatto")) el.querySelector(".al-num").textContent = i + 1;
+    });
+    const li = passiEl.querySelector('[data-passo="listino"]');
+    if (li) { li.querySelector(".al-tit").textContent = "📋 Il tuo menu"; if (!li.classList.contains("fatto")) li.querySelector(".al-sub").textContent = "Fotografa il menu: Tony crea piatti e prezzi"; }
+    container.querySelector("#al-titolo").textContent = "🚀 Accendi il tuo locale";
+    container.querySelector("#al-sotto").textContent = (azienda.nome || "") + " · tre passi dal telefono, ognuno con un gesto.";
+  }
+
   aggiornaBarra();
   // apre il primo passo da fare
   const primo = passiEl.querySelector(".al-step:not(.fatto)");
