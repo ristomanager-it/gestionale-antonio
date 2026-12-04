@@ -576,7 +576,7 @@ export async function render(container) {
     let fotoSito = null;
     const disegnaFoto = async () => {
       let box = b.querySelector("#al-sito-foto");
-      if (!box) { box = document.createElement("div"); box.id = "al-sito-foto"; box.style.marginTop = "12px"; b.appendChild(box); }
+      if (!box) { box = document.createElement("div"); box.id = "al-sito-foto"; box.style.marginTop = "12px"; b.insertBefore(box, out); }
       if (!fotoSito || !fotoSito.id) {
         const { data: sc0 } = await supabase.from("sito_config").select("id, foto_cover, foto_locale").eq("azienda_id", aziendaId).order("updated_at", { ascending: false }).limit(1).maybeSingle();
         fotoSito = { id: sc0?.id || null, lista: [sc0?.foto_cover].concat(Array.isArray(sc0?.foto_locale) ? sc0.foto_locale : []).filter(Boolean).filter((u, i, a) => a.indexOf(u) === i) };
