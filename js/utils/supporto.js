@@ -83,7 +83,7 @@ export async function bannerSupporto(routeName) {
   const bar = document.createElement("div");
   bar.id = "rf-supporto-bar";
   bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:99999;background:#E66101;color:#fff;font:600 13px system-ui,sans-serif;display:flex;align-items:center;gap:8px;padding:6px 10px;box-shadow:0 2px 6px rgba(0,0,0,.2);";
-  bar.innerHTML = `<span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🛟 Supporto in ${esc(s.azienda_nome || "azienda")} · fino alle ${scade} · tutto registrato</span>
+  bar.innerHTML = `<span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.superadmin ? "🔑 Sei in" : "🛟 Supporto in"} ${esc(s.azienda_nome || "azienda")} · fino alle ${scade} · tutto registrato</span>
     <button id="rfs-nota" style="border:0;border-radius:8px;padding:5px 9px;font-weight:700;cursor:pointer;">📝 Nota</button>
     <button id="rfs-chiudi" style="border:0;border-radius:8px;padding:5px 9px;font-weight:700;cursor:pointer;background:#023C59;color:#fff;">🔒 Chiudi</button>`;
   document.body.appendChild(bar);
