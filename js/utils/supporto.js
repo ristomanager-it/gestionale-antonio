@@ -44,7 +44,7 @@ export function tornaAlSupporto() {
   const eraSuper = !!(sessioneLocale() || {}).superadmin;
   pulisciSessioneLocale();
   try { localStorage.removeItem("active_azienda_id"); localStorage.removeItem("active_sede_id"); localStorage.removeItem("rf_ultima_azienda"); } catch (_) {}
-  ripartiDa("#/home-supporto");
+  ripartiDa(eraSuper ? "#/homePiattaforma" : "#/home-supporto");
 }
 
 // barra in alto: chi è dentro, fino a quando, nota e chiusura
