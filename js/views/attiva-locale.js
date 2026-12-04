@@ -519,7 +519,7 @@ export async function render(container) {
       const file = box.querySelector("#al-sito-file"), bt = box.querySelector("#al-sito-foto-btn"), fe = box.querySelector("#al-sito-foto-esito");
       if (bt) bt.onclick = () => file.click();
       if (file) file.onchange = async () => {
-        const scelti = Array.from(file.files || []).slice(0, 6 - fotoSito.lista.length);
+        const scelti = Array.from(file.files || []).slice(0, fotoSito.lista.length ? 4 - fotoSito.lista.length : 1);
         file.value = "";
         if (!scelti.length || !fotoSito.id) return;
         bt.disabled = true;
