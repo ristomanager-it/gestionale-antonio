@@ -688,7 +688,15 @@ export async function render(container) {
         + "</div>"
         + '<div style="font-size:12px;color:#64748b;margin-top:10px;line-height:1.5;">I prezzi sono una <b>stima</b> dei prezzi medi all\'ingrosso: correggi quelli che conosci e il conto si rifà da solo.'
         + (stima.ingredienti.some((x) => x.quantita_stimata) ? " Con <span style=\"color:#b45309;\">*</span> le quantità che ho messo io perché non le hai dette." : "")
-        + " È solo la materia prima: personale ed energia non ci sono.</div>";
+        + " È solo la materia prima: personale ed energia non ci sono.</div>"
+        // 4/12: il numero e' l'assaggio. Sotto, cosa fa Ristoflow oltre questo conto (lo dice Antonio: non e' solo food cost).
+        + '<div id="al-pc-oltre" style="margin-top:14px;border-top:1px solid #e2e8f0;padding-top:12px;">'
+        + '<div style="font-size:13px;font-weight:800;color:#023C59;margin-bottom:8px;">Questo è un piatto, fatto a mano. Con Ristoflow:</div>'
+        + [["🔄", "Si mantiene da solo", "i prezzi arrivano dalle tue fatture: quando un ingrediente sale lo vedi sul piatto il giorno stesso."],
+           ["🍽️", "Tutti i piatti, non uno", "il costo di ogni piatto del menu, con personale ed energia dentro."],
+           ["📊", "Menu ingegnerizzato", "quali piatti spingere, quali ritoccare e quali togliere."]]
+          .map((r) => '<div style="display:flex;gap:8px;font-size:13.5px;color:#334155;line-height:1.45;margin-bottom:7px;"><span aria-hidden="true">' + r[0] + '</span><div style="min-width:0;"><b>' + r[1] + ":</b> " + r[2] + "</div></div>").join("")
+        + "</div>";
       testa();
       out.querySelectorAll("[data-g],[data-k]").forEach((inp) => inp.addEventListener("input", () => {
         const i = Number(inp.dataset.g ?? inp.dataset.k), x = stima.ingredienti[i];
