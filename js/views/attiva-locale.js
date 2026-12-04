@@ -495,7 +495,7 @@ export async function render(container) {
       crea.textContent = "✨ Riscrivi il sito";
       disegnaFoto();
     };
-    // 04/12: le foto del sito. Dalla galleria del telefono, fino a 6; la prima fa da copertina.
+    // 04/12: le foto del sito. Guidate in due mosse: prima la foto del locale (copertina), poi fino a 3 piatti (galleria a scorrimento).
     // Stanno in sito_config (foto_cover + foto_locale), gli stessi campi del costruttore completo.
     let fotoSito = null;
     const disegnaFoto = async () => {
