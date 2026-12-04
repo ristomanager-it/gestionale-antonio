@@ -167,6 +167,7 @@ footer a{color:var(--mut)}
             + (punti.length ? '<div class="punti">' + punti.map(function(h){ return '<div class="punto"><b>' + e(h.titolo) + "</b><span>" + e(h.testo || "") + "</span></div>"; }).join("") + "</div>" : "")
             + "</div></section>"
           : "")
+      + (foto.length ? '<section style="padding-top:0"><div class="in"><div class="galleria">' + foto.map(function(u){ return '<img src="' + e(u) + '" alt="' + e(nome) + '" loading="lazy">'; }).join("") + "</div></div></section>" : "")
       + menuHtml
       + ((haOrari || d.indirizzo || telPulito || ig)
           ? '<section><div class="in due">'
