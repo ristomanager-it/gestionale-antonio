@@ -40,6 +40,8 @@ export function entraInAzienda(s) {
 }
 
 export function tornaAlSupporto() {
+  // il superadmin torna alla sua Piattaforma, il tecnico alla pagina del supporto
+  const eraSuper = !!(sessioneLocale() || {}).superadmin;
   pulisciSessioneLocale();
   try { localStorage.removeItem("active_azienda_id"); localStorage.removeItem("active_sede_id"); localStorage.removeItem("rf_ultima_azienda"); } catch (_) {}
   ripartiDa("#/home-supporto");
