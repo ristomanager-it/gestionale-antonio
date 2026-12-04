@@ -561,7 +561,10 @@ export async function render(container) {
       let box = b.querySelector("#al-sito-wa");
       if (!box) { box = document.createElement("div"); box.id = "al-sito-wa"; box.style.margin = "14px 0"; b.insertBefore(box, out); }
       const { data: sc1 } = await supabase.from("sito_config").select("id, telefono").eq("azienda_id", aziendaId).order("updated_at", { ascending: false }).limit(1).maybeSingle();
-      box.innerHTML = '<div class="al-lab" style="font-size:13px;color:#0f172a;">Il numero WhatsApp sul sito</div>'
+      box.innerHTML = '<div class="al-lab" style="font-size:13px;color:#0f172a;">Il nome del locale sul sito</div>'
+        + '<div style="display:flex;gap:8px;margin-bottom:12px;"><input id="al-sito-nome" class="al-in" autocomplete="organization" placeholder="Es. Trattoria da Maria" value="' + esc(azienda.nome || "") + '"><button id="al-sito-nome-salva" class="al-btn sec" style="white-space:nowrap;">Salva</button></div>'
+        + '<div id="al-sito-nome-esito" class="al-esito"></div>'
+        + '<div class="al-lab" style="font-size:13px;color:#0f172a;">Il numero WhatsApp sul sito</div>'
         + '<div style="display:flex;gap:8px;"><input id="al-sito-tel" class="al-in" type="tel" inputmode="tel" autocomplete="tel" placeholder="Es. 333 1234567" value="' + esc(sc1?.telefono || "") + '"><button id="al-sito-tel-salva" class="al-btn sec" style="white-space:nowrap;">Salva</button></div>'
         + '<div style="font-size:12px;color:#64748b;margin-top:6px;">I clienti ti scrivono qui dal pulsante WhatsApp del sito. ' + (sc1?.telefono ? "Ora c'è il tuo: mettici quello del locale quando vuoi." : "Scrivi un cellulare e il pulsante compare.") + "</div>"
         + '<div id="al-sito-tel-esito" class="al-esito"></div>';
