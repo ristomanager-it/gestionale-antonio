@@ -273,7 +273,11 @@ export async function render(container) {
         const r = await chiama("listino-foto", { azione: "salva", azienda_id: aziendaId, sede_id: sede?.id || null, categorie: proposta.categorie, profilo: proposta.profilo });
         ev.target.disabled = false;
         if (!r.ok) { out.querySelector("#al-menu-esito").innerHTML = '<span style="color:#dc2626;">❌ ' + esc(r.errore || "Non salvato") + "</span>"; return; }
+        // 04/12: il listino diventa anche il menu pubblico della sede (quello che legge il sito)
+        let nel_sito = 0;
+        if (sede?.id) { try { const m = await supabase.rpc("menu_da_listino", { p_sede: sede.id }); if (m.data?.ok && !m.data.saltato) nel_sito = m.data.voci || 0; } catch (e) { /* il listino resta salvato */ } }
         out.innerHTML = '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;color:#166534;">✅ Listino creato: ' + r.prodotti_creati + " prodotti in " + (r.categorie_create || 0) + " categorie nuove."
+          + (nel_sito ? " Menu del sito pronto (" + nel_sito + " piatti)." : "")
           + (r.campi_profilo ? " Profilo RistoflowBook completato (" + r.campi_profilo + " voci)." : "")
           + '<div style="font-size:12px;margin-top:6px;">Prezzi, IVA e reparti si cambiano poi in Categorie e Prodotti.</div></div>';
         segna(true, r.prodotti_creati + " prodotti in cassa");
