@@ -62,7 +62,7 @@ export async function bannerSupporto(routeName) {
     const { data } = await sb().from("supporto_sessioni").select("id, scade_at, chiusa_at")
       .eq("id", s.id).maybeSingle();
     if (!data || data.chiusa_at) {
-      alert("L'accesso assistito è chiuso (scaduto o revocato). Torni alla pagina del supporto.");
+      alert("L'accesso assistito è chiuso (scaduto o revocato).");
       return tornaAlSupporto();
     }
   }
