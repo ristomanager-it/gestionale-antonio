@@ -79,6 +79,28 @@ footer a{color:var(--mut)}
 .esempio .rec{opacity:.75}
 @media (max-width:640px){.recs{grid-template-columns:1fr}.hero.foto{padding-top:70px}}
 .vuoto{padding:90px 0;text-align:center;color:var(--mut)}
+/* 4/12 sera: menu a tendina, modulo di prenotazione dentro la pagina, piede vero */
+.barra .dx{display:flex;align-items:center;gap:8px;flex:none}
+.ham{width:44px;height:44px;border-radius:12px;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:var(--su-brand);cursor:pointer;display:grid;place-items:center;padding:0}
+.ham:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.ham svg{display:block}
+.tendina{background:var(--brand);border-top:1px solid rgba(255,255,255,.12);padding:6px 0 14px}
+.tendina .in{display:block}
+.tendina a{display:block;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.1);text-decoration:none;font-size:18px;font-weight:600}
+.tendina a:last-child{border-bottom:none}
+section[id],div[id="rec-google"]{scroll-margin-top:70px}
+.prenota{background:var(--carta);border-top:1px solid var(--riga);border-bottom:1px solid var(--riga)}
+.prenota p.sotto{margin:-8px 0 18px;color:var(--mut);font-size:16px}
+.prenota iframe{display:block;width:100%;height:760px;border:1px solid var(--riga);border-radius:16px;background:var(--fondo)}
+.prenota .altro{margin:14px 0 0;font-size:14.5px;color:var(--mut)}
+footer.piede{background:var(--brand);color:var(--su-brand);text-align:left;font-size:15.5px;padding:38px 0 calc(22px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.12)}
+footer.piede a{color:var(--su-brand)}
+.piede .col{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:28px}
+.piede b.n{display:block;font-family:Fraunces,Georgia,serif;font-size:22px;margin-bottom:8px}
+.piede h3{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin:0 0 10px;font-weight:700}
+.piede .col a,.piede .col span{display:block;text-decoration:none;padding:5px 0;opacity:.92}
+.piede .fine{margin-top:28px;padding-top:16px;border-top:1px solid rgba(255,255,255,.14);font-size:13px;opacity:.75}
+@media (max-width:640px){.piede .col{grid-template-columns:1fr;gap:24px}.barra .btn.mini{padding:9px 13px;font-size:14px}}
 @media (max-width:640px){.punti{grid-template-columns:1fr}.due{grid-template-columns:1fr;gap:38px}section{padding:38px 0}.hero{padding:34px 0 42px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style></head><body>
