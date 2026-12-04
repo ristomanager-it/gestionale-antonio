@@ -198,6 +198,50 @@ export async function render(container) {
     if (error || !data || !data.ok) return;
     render(container);
   });
+
+  // 04/12: "Accendi il tuo locale" — l'ospite crea la sua azienda in prova dalla scheda, senza password (serata-accendi).
+  // IN PROVA: compare solo con &accendi=1 nel link, finche' il percorso della serata non e' pronto.
+  if (qs.get("accendi") === "1") {
+    const dentro = container.querySelector(".pr-in");
+    const card = document.createElement("div");
+    card.className = "pr-card";
+    card.innerHTML = `<h2>Il tuo locale in Ristoflow</h2>
+      <p style="margin:0 0 4px;font-size:16px;line-height:1.55;">Accendi il tuo locale adesso: menu, tavoli e sito. Bastano pochi minuti dal telefono.</p>
+      <div id="pr-acc-campi"></div>
+      <button class="pr-btn pr-primario" id="pr-accendi">Accendi il mio locale</button>
+      <div class="pr-avviso" id="pr-acc-avviso"></div>`;
+    if (dentro) dentro.insertBefore(card, dentro.children[1] || null);
+    const avv = card.querySelector("#pr-acc-avviso");
+    const btnAcc = card.querySelector("#pr-accendi");
+    btnAcc.addEventListener("click", async () => {
+      btnAcc.disabled = true; btnAcc.textContent = "Accendo…"; avv.className = "pr-avviso";
+      const corpo = { token: token };
+      const em = card.querySelector("#pr-acc-email"); if (em) corpo.email = em.value.trim();
+      const lo = card.querySelector("#pr-acc-locale"); if (lo) corpo.locale = lo.value.trim();
+      let d = null;
+      try {
+        const res = await fetch("https://cuhcscpvhypoaplcmtjk.supabase.co/functions/v1/serata-accendi", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+        d = await res.json();
+      } catch (e) { d = { ok: false, errore: "Connessione non riuscita, riprova." }; }
+      if (!d || !d.ok) {
+        btnAcc.disabled = false; btnAcc.textContent = "Accendi il mio locale";
+        const campi = card.querySelector("#pr-acc-campi");
+        if (d && d.codice === "serve_email" && !em) campi.innerHTML += '<div class="pr-form"><label for="pr-acc-email">La tua email</label><input id="pr-acc-email" type="email" inputmode="email" autocomplete="email" style="width:100%;padding:12px;border:1.5px solid #D9D5CD;border-radius:10px;font-size:16px;box-sizing:border-box;"></div>';
+        if (d && d.codice === "serve_locale" && !lo) campi.innerHTML += '<div class="pr-form"><label for="pr-acc-locale">Il nome del tuo locale</label><input id="pr-acc-locale" style="width:100%;padding:12px;border:1.5px solid #D9D5CD;border-radius:10px;font-size:16px;box-sizing:border-box;"></div>';
+        avv.textContent = (d && d.errore) || "Non è andata, riprova."; avv.className = "pr-avviso ko";
+        return;
+      }
+      try {
+        localStorage.setItem("active_azienda_id", d.azienda_id);
+        if (d.sede_id) localStorage.setItem("active_sede_id", d.sede_id);
+      } catch (e) { /* si entra comunque */ }
+      const { error: eSess } = await supabase.auth.setSession({ access_token: d.access_token, refresh_token: d.refresh_token });
+      if (eSess) { btnAcc.disabled = false; btnAcc.textContent = "Accendi il mio locale"; avv.textContent = eSess.message; avv.className = "pr-avviso ko"; return; }
+      window.location.hash = "#/attiva-locale";
+      setTimeout(() => location.reload(), 300);
+    });
+  }
 }
 
 // 2/12: "Cosa vedrai il 18" — assaggio della serata senza spoiler (i numeri restano per la sala),
