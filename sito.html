@@ -1,0 +1,184 @@
+<!doctype html>
+<!-- rf-senza-contatore: sito del locale cliente generato dai suoi dati (sito.html?l=slug), non e' una landing di Ristoflow -->
+<!-- 04/12/2026 — Il sito "con un tocco". Una pagina sola che legge tutto da sito_pubblico(slug):
+     testi scritti da Tony dal racconto del titolare (sito-accendi), menu e orari letti dal vivo.
+     Nasce per la serata del 18 gennaio: il titolare accende il locale al tavolo e apre subito il suo sito.
+     La versione sul dominio del cliente, con foto e pagine, resta il costruttore completo (bo-sito). -->
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Il locale</title>
+<meta name="description" content="">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--brand:#16302B;--su-brand:#F6F1E6;--acc:#E0A526;--carta:#FFFFFF;--fondo:#F5F4F0;--ink:#161A19;--mut:#5C6663;--riga:#E3E1DA}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fondo);color:var(--ink);font:17px/1.6 Inter,-apple-system,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.in{max-width:760px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+.barra{position:sticky;top:0;z-index:5;background:var(--brand);color:var(--su-brand);border-bottom:1px solid rgba(255,255,255,.12)}
+.barra .in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;padding-bottom:10px}
+.barra b{font-family:Fraunces,Georgia,serif;font-size:19px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{display:inline-block;background:var(--acc);color:#1b1503;text-decoration:none;font-weight:700;border-radius:999px;padding:13px 22px;font-size:16px;white-space:nowrap}
+.btn.mini{padding:9px 16px;font-size:14.5px}
+.btn.chiaro{background:transparent;color:var(--su-brand);border:1.5px solid rgba(255,255,255,.45)}
+.hero{background:var(--brand);color:var(--su-brand);padding:44px 0 52px}
+.occhiello{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+h1{font-family:Fraunces,Georgia,serif;font-weight:700;font-size:clamp(36px,9.5vw,62px);line-height:1.04;margin:14px 0 16px;text-wrap:balance;letter-spacing:-.01em}
+.hero p{font-size:19px;line-height:1.5;margin:0 0 26px;max-width:34em;opacity:.92}
+.azioni{display:flex;flex-wrap:wrap;gap:10px}
+.fatti{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:28px;font-size:14.5px;opacity:.85}
+section{padding:46px 0}
+h2{font-family:Fraunces,Georgia,serif;font-weight:700;font-size:30px;line-height:1.15;margin:0 0 18px;text-wrap:balance}
+.racconto p{font-size:19px;line-height:1.65;margin:0 0 16px;max-width:36em}
+.punti{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px}
+.punto{background:var(--carta);border:1px solid var(--riga);border-radius:14px;padding:18px}
+.punto b{display:block;font-family:Fraunces,Georgia,serif;font-size:20px;line-height:1.2;margin-bottom:6px}
+.punto span{font-size:15.5px;color:var(--mut);line-height:1.45;display:block}
+.menu{background:var(--carta);border-top:1px solid var(--riga);border-bottom:1px solid var(--riga)}
+.cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin:0 0 18px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cat{flex:none;border:1.5px solid var(--riga);background:var(--carta);color:var(--ink);border-radius:999px;padding:9px 16px;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+.cat[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--su-brand)}
+.cat:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.piatto{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-top:1px solid var(--riga)}
+.piatto:first-child{border-top:none}
+.piatto b{font-weight:600;font-size:17.5px}
+.piatto small{display:block;color:var(--mut);font-size:15px;line-height:1.4;margin-top:2px}
+.piatto i{font-style:normal;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+.orari{width:100%;border-collapse:collapse;font-size:16px}
+.orari td{padding:8px 0;border-top:1px solid var(--riga);vertical-align:top}
+.orari tr:first-child td{border-top:none}
+.orari td:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--mut)}
+.orari tr.oggi td{font-weight:700;color:var(--ink)}
+.stato{display:inline-block;font-size:13.5px;font-weight:700;border-radius:999px;padding:5px 12px;margin-bottom:12px}
+.stato.si{background:#E4F3E6;color:#1E6B2B}.stato.no{background:#F1EFEA;color:#5C6663}
+.contatti a.riga{display:block;text-decoration:none;padding:12px 0;border-top:1px solid var(--riga);font-size:17px}
+.contatti a.riga:first-of-type{border-top:none}
+.contatti small{display:block;color:var(--mut);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.chiusura{background:var(--brand);color:var(--su-brand);text-align:center;padding:50px 0}
+.chiusura h2{margin-bottom:20px}
+footer{padding:22px 0 calc(26px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mut)}
+footer a{color:var(--mut)}
+.vuoto{padding:90px 0;text-align:center;color:var(--mut)}
+@media (max-width:640px){.punti{grid-template-columns:1fr}.due{grid-template-columns:1fr;gap:38px}section{padding:38px 0}.hero{padding:34px 0 42px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<div id="pagina"><div class="vuoto in">Un momento…</div></div>
+
+<script>
+(function(){
+  var URL_SB = "https://cuhcscpvhypoaplcmtjk.supabase.co";
+  var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1aGNzY3B2aHlwb2FwbGNtdGprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM4MjY4MjgsImV4cCI6MjA3OTQwMjgyOH0.q9zAs0oh8F1-whtORHBIORF5jIn1NTS3LvSMWleP0a0";
+  var slug = (new URLSearchParams(location.search).get("l") || "").trim().toLowerCase();
+  var pagina = document.getElementById("pagina");
+  function e(t){ return String(t == null ? "" : t).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function vuoto(msg){ pagina.innerHTML = '<div class="vuoto in">' + e(msg) + "</div>"; }
+  if (!slug) { vuoto("Indirizzo non valido."); return; }
+
+  var GIORNI = [["lun","Lunedì"],["mar","Martedì"],["mer","Mercoledì"],["gio","Giovedì"],["ven","Venerdì"],["sab","Sabato"],["dom","Domenica"]];
+  var CUCINE = { italiana:"Cucina italiana", pizza:"Pizzeria", pesce:"Pesce", carne:"Carne", bbq:"Griglia", giapponese:"Giapponese", cinese:"Cinese", sushi:"Sushi", argentina:"Argentina", messicana:"Messicana", indiana:"Indiana", greca:"Greca", mediterranea:"Mediterranea", street_food:"Street food", pasticceria:"Pasticceria", gelateria:"Gelateria", cocktail_bar:"Cocktail bar", wine_bar:"Wine bar", catering:"Catering", fusion:"Fusion" };
+  function hm(s){ var m = /^(\d{1,2}):(\d{2})/.exec(String(s || "")); return m ? (("0" + m[1]).slice(-2) + ":" + m[2]) : ""; }
+  function fasce(o){
+    if (!o || !o.aperto) return [];
+    var f = [];
+    if (hm(o.pranzo_inizio) && hm(o.pranzo_fine)) f.push([hm(o.pranzo_inizio), hm(o.pranzo_fine)]);
+    if (hm(o.cena_inizio) && hm(o.cena_fine)) f.push([hm(o.cena_inizio), hm(o.cena_fine)]);
+    return f;
+  }
+  function colore(c){ return /^#[0-9a-fA-F]{6}$/.test(String(c || "")) ? c : null; }
+
+  fetch(URL_SB + "/rest/v1/rpc/sito_pubblico", { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_slug: slug }) })
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d){
+      if (!d || !d.ok) { vuoto("Questo sito non è ancora acceso."); return; }
+      disegna(d);
+    })
+    .catch(function(){ vuoto("Connessione non riuscita. Riprova tra poco."); });
+
+  function disegna(d){
+    var nome = d.nome || "Il locale";
+    document.title = nome + (d.citta ? " · " + d.citta : "");
+    var md = document.querySelector('meta[name="description"]'); if (md) md.setAttribute("content", d.hero_sub || nome);
+    var cb = colore(d.colore_brand); if (cb) document.documentElement.style.setProperty("--brand", cb);
+
+    var prenota = d.form_link || (d.azienda_id && d.sede_id ? "https://app.ristoflow-ai.com/?azienda=" + d.azienda_id + "&sede=" + d.sede_id + "#/prenotazione-online" : null);
+    var cucina = (d.tipo_cucina || []).map(function(c){ return CUCINE[c] || null; }).filter(Boolean).slice(0, 2).join(" · ");
+    var fatti = [d.citta, cucina, d.fascia_prezzo].filter(Boolean);
+
+    // orari
+    var oggiIdx = (new Date().getDay() + 6) % 7, ora = new Date(), adesso = ("0" + ora.getHours()).slice(-2) + ":" + ("0" + ora.getMinutes()).slice(-2);
+    var haOrari = d.orari && Object.keys(d.orari).length;
+    var righeOrari = "", apertoOra = false, fOggi = [];
+    if (haOrari) {
+      GIORNI.forEach(function(g, i){
+        var f = fasce(d.orari[g[0]]);
+        if (i === oggiIdx) { fOggi = f; f.forEach(function(x){ if (adesso >= x[0] && adesso <= x[1]) apertoOra = true; }); }
+        righeOrari += '<tr' + (i === oggiIdx ? ' class="oggi"' : "") + "><td>" + g[1] + "</td><td>" + (f.length ? f.map(function(x){ return x[0] + "–" + x[1]; }).join("<br>") : "Chiuso") + "</td></tr>";
+      });
+    }
+    var stato = !haOrari ? "" : apertoOra ? '<span class="stato si">Aperto adesso</span>' : fOggi.length ? '<span class="stato no">Oggi ' + fOggi.map(function(x){ return x[0] + "–" + x[1]; }).join(" e ") + "</span>" : '<span class="stato no">Oggi chiuso</span>';
+
+    // menu
+    var cats = (d.menu && d.menu.cats) || [], voci = (d.menu && d.menu.voci) || [];
+    var menuHtml = "";
+    if (cats.length) {
+      menuHtml = '<section class="menu" id="menu"><div class="in"><h2>Il menu</h2><div class="cats" role="group" aria-label="Categorie del menu">'
+        + cats.map(function(c, i){ return '<button class="cat" type="button" data-c="' + e(c.id) + '" aria-pressed="' + (i ? "false" : "true") + '">' + e(c.nome) + "</button>"; }).join("")
+        + "</div>"
+        + cats.map(function(c, i){
+            return '<div data-cat="' + e(c.id) + '"' + (i ? " hidden" : "") + ">" + voci.filter(function(v){ return v.categoria_id === c.id; }).map(function(v){
+              return '<div class="piatto"><div><b>' + e(v.nome) + "</b>" + (v.descrizione ? "<small>" + e(v.descrizione) + "</small>" : "") + "</div>" + (Number(v.prezzo) ? "<i>€ " + Number(v.prezzo).toFixed(2).replace(".", ",") + "</i>" : "") + "</div>";
+            }).join("") + "</div>";
+          }).join("")
+        + "</div></section>";
+    }
+
+    var punti = (d.hl || []).filter(function(h){ return h && h.titolo; });
+    var mappa = d.indirizzo ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(nome + ", " + d.indirizzo) : null;
+    var telPulito = String(d.telefono || "").replace(/[^0-9+]/g, "");
+    var ig = String(d.instagram || "").replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/\/+$/, "");
+    var bottone = function(cls){ return prenota ? '<a class="btn ' + (cls || "") + '" href="' + e(prenota) + '">' + e(d.hero_cta || "Prenota un tavolo") + "</a>" : ""; };
+
+    pagina.innerHTML =
+      '<div class="barra"><div class="in"><b>' + e(nome) + "</b>" + bottone("mini") + "</div></div>"
+      + '<header class="hero"><div class="in">'
+      +   '<div class="occhiello">' + e(nome) + "</div>"
+      +   "<h1>" + e(d.hero_titolo || nome) + "</h1>"
+      +   (d.hero_sub ? "<p>" + e(d.hero_sub) + "</p>" : "")
+      +   '<div class="azioni">' + bottone() + (cats.length ? '<a class="btn chiaro" href="#menu">Guarda il menu</a>' : "") + "</div>"
+      +   (fatti.length ? '<div class="fatti">' + fatti.map(function(f){ return "<span>" + e(f) + "</span>"; }).join("") + "</div>" : "")
+      + "</div></header>"
+      + ((d.chisiamo_1 || d.chisiamo_2 || punti.length)
+          ? '<section class="racconto"><div class="in">'
+            + ((d.chisiamo_1 || d.chisiamo_2) ? "<h2>Chi siamo</h2>" : "")
+            + (d.chisiamo_1 ? "<p>" + e(d.chisiamo_1) + "</p>" : "") + (d.chisiamo_2 ? "<p>" + e(d.chisiamo_2) + "</p>" : "")
+            + (punti.length ? '<div class="punti">' + punti.map(function(h){ return '<div class="punto"><b>' + e(h.titolo) + "</b><span>" + e(h.testo || "") + "</span></div>"; }).join("") + "</div>" : "")
+            + "</div></section>"
+          : "")
+      + menuHtml
+      + ((haOrari || d.indirizzo || telPulito || ig)
+          ? '<section><div class="in due">'
+            + (haOrari ? "<div><h2>Orari</h2>" + stato + '<table class="orari">' + righeOrari + "</table></div>" : "")
+            + ((d.indirizzo || telPulito || ig) ? '<div class="contatti"><h2>Dove siamo</h2>'
+                + (d.indirizzo ? '<a class="riga" href="' + e(mappa) + '" target="_blank" rel="noopener"><small>Indirizzo</small>' + e(d.indirizzo) + "</a>" : "")
+                + (telPulito ? '<a class="riga" href="tel:' + e(telPulito) + '"><small>Telefono</small>' + e(d.telefono) + "</a>" : "")
+                + (ig ? '<a class="riga" href="https://www.instagram.com/' + e(ig) + '" target="_blank" rel="noopener"><small>Instagram</small>@' + e(ig) + "</a>" : "")
+                + "</div>" : "")
+            + "</div></section>"
+          : "")
+      + (prenota ? '<div class="chiusura"><div class="in"><h2>Ti aspettiamo</h2>' + bottone() + "</div></div>" : "")
+      + '<footer><div class="in">' + e(nome) + ' · Sito creato con <a href="https://ristoflow-ai.com" target="_blank" rel="noopener">Ristoflow</a></div></footer>';
+
+    pagina.querySelectorAll(".cat").forEach(function(b){
+      b.addEventListener("click", function(){
+        pagina.querySelectorAll(".cat").forEach(function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+        pagina.querySelectorAll("[data-cat]").forEach(function(x){ x.hidden = x.getAttribute("data-cat") !== b.getAttribute("data-c"); });
+      });
+    });
+  }
+})();
+</script>
+</body></html>
