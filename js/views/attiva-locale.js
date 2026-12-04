@@ -489,7 +489,7 @@ export async function render(container) {
     const mostra = (slug) => {
       const u = indirizzo(slug);
       out.innerHTML = '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;margin-top:8px;">'
-        + '<a class="al-btn" style="display:block;text-align:center;text-decoration:none;background:#16a34a;" href="' + esc(u) + '" target="_blank" rel="noopener">🌐 Apri il mio sito</a>'
+        + '<a class="al-btn" style="display:block;text-align:center;text-decoration:none;background:#16a34a;" href="' + esc(u + "&anteprima=1") + '" target="_blank" rel="noopener">🌐 Apri il mio sito</a>'
         + '<div style="font-size:12px;color:#166534;margin-top:8px;word-break:break-all;">' + esc(u) + "</div>"
         + '<div style="font-size:12px;color:#64748b;margin-top:6px;">Se cambi un prezzo o un orario, il sito si aggiorna da solo.</div></div>';
       crea.textContent = "✨ Riscrivi il sito";
