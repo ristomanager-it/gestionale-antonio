@@ -506,7 +506,7 @@ export async function render(container) {
         fotoSito = { id: sc0?.id || null, lista: [sc0?.foto_cover].concat(Array.isArray(sc0?.foto_locale) ? sc0.foto_locale : []).filter(Boolean).filter((u, i, a) => a.indexOf(u) === i) };
       }
       const n = fotoSito.lista.length;
-      box.innerHTML = '<div class="al-lab">Le foto del tuo locale ' + (n ? "(" + n + " di 6)" : "(facoltative, ma il sito cambia faccia)") + "</div>"
+      box.innerHTML = '<div class="al-lab" style="font-size:13px;color:#0f172a;">' + (n === 0 ? "1. Metti la foto del tuo locale: fa da copertina al sito" : n < 4 ? "2. Adesso i piatti: scegline fino a 3, diventano la galleria" : "Foto a posto: il locale e tre piatti") + "</div>"
         + '<div style="display:flex;gap:10px;flex-wrap:wrap;">' + fotoSito.lista.map((u, i) => '<div style="position:relative;"><img src="' + esc(u) + '" alt="" style="width:76px;height:76px;object-fit:cover;border-radius:10px;display:block;' + (i === 0 ? "outline:3px solid #16a34a;" : "") + '"><button data-via="' + i + '" aria-label="Togli la foto" style="position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:none;background:#0f172a;color:#fff;font-weight:700;cursor:pointer;">✕</button></div>').join("") + "</div>"
         + (n ? '<div style="font-size:12px;color:#64748b;margin-top:6px;">La prima, con il bordo verde, fa da copertina.</div>' : "")
         + (n < 6 ? '<input type="file" id="al-sito-file" accept="image/*" multiple style="display:none;"><button id="al-sito-foto-btn" class="al-btn sec" style="margin-top:8px;">📸 Aggiungi foto</button>' : "")
