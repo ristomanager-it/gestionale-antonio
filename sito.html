@@ -223,7 +223,7 @@ footer.piede a{color:var(--su-brand)}
       +   (fatti.length ? '<div class="fatti">' + fatti.map(function(f){ return "<span>" + e(f) + "</span>"; }).join("") + "</div>" : "")
       + "</div></header>"
       + ((d.chisiamo_1 || d.chisiamo_2 || punti.length)
-          ? '<section class="racconto"><div class="in">'
+          ? '<section class="racconto" id="chi-siamo"><div class="in">'
             + ((d.chisiamo_1 || d.chisiamo_2) ? "<h2>Chi siamo</h2>" : "")
             + (d.chisiamo_1 ? "<p>" + e(d.chisiamo_1) + "</p>" : "") + (d.chisiamo_2 ? "<p>" + e(d.chisiamo_2) + "</p>" : "")
             + (punti.length ? '<div class="punti">' + punti.map(function(h){ return '<div class="punto"><b>' + e(h.titolo) + "</b><span>" + e(h.testo || "") + "</span></div>"; }).join("") + "</div>" : "")
