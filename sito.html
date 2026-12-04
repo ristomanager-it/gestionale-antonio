@@ -189,7 +189,7 @@ footer a{color:var(--mut)}
       +   '<div class="occhiello">' + e(nome) + "</div>"
       +   "<h1>" + e(d.hero_titolo || nome) + "</h1>"
       +   (d.hero_sub ? "<p>" + e(d.hero_sub) + "</p>" : "")
-      +   '<div class="azioni">' + bottone() + (cats.length ? '<a class="btn chiaro" href="#menu">Guarda il menu</a>' : "") + (waUrl ? '<a class="btn chiaro" href="' + e(waUrl) + '" target="_blank" rel="noopener">Scrivici su WhatsApp</a>' : "") + "</div>"
+      +   '<div class="azioni">' + bottone() + (cats.length ? '<a class="btn chiaro" href="#menu">Guarda il menu</a>' : "") + (waUrl ? '<a class="btn chiaro" href="' + e(waUrl) + '" target="_blank" rel="noopener">Scrivici su WhatsApp</a>' : "") + (mappa ? '<a class="btn chiaro" href="' + e(mappa) + '" target="_blank" rel="noopener">Come arrivare</a>' : "") + "</div>"
       +   (fatti.length ? '<div class="fatti">' + fatti.map(function(f){ return "<span>" + e(f) + "</span>"; }).join("") + "</div>" : "")
       + "</div></header>"
       + ((d.chisiamo_1 || d.chisiamo_2 || punti.length)
