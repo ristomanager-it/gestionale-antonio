@@ -493,7 +493,7 @@ export async function render(container) {
         + '<div style="font-size:12px;color:#166534;margin-top:8px;word-break:break-all;">' + esc(u) + "</div>"
         + '<div style="font-size:12px;color:#64748b;margin-top:6px;">Se cambi un prezzo o un orario, il sito si aggiorna da solo.</div></div>';
       crea.textContent = "✨ Riscrivi il sito";
-      disegnaFoto();
+      disegnaFoto().then(disegnaNumero);
     };
     // 04/12: le foto del sito. Guidate in due mosse: prima la foto del locale (copertina), poi fino a 3 piatti (galleria a scorrimento).
     // Stanno in sito_config (foto_cover + foto_locale), gli stessi campi del costruttore completo.
