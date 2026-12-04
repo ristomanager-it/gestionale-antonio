@@ -63,9 +63,21 @@ h2{font-family:Fraunces,Georgia,serif;font-weight:700;font-size:30px;line-height
 footer{padding:22px 0 calc(26px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mut)}
 footer a{color:var(--mut)}
 .hero.foto{background:linear-gradient(180deg,rgba(10,16,15,.5),rgba(10,16,15,.84)),var(--cover) center/cover no-repeat;padding-top:90px}
-.galleria{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.galleria img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;display:block;background:var(--riga)}
-@media (max-width:640px){.galleria{grid-template-columns:repeat(2,1fr)}.hero.foto{padding-top:70px}}
+.galleria{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;scrollbar-width:none}
+.galleria::-webkit-scrollbar{display:none}
+.galleria img{flex:none;width:min(78%,420px);aspect-ratio:4/3;object-fit:cover;border-radius:14px;scroll-snap-align:start;background:var(--riga);display:block}
+.galleria img:only-child{width:100%}
+.rec-media{display:flex;align-items:baseline;gap:10px;margin:-6px 0 20px;color:var(--mut);font-size:16px}
+.rec-media b{font-family:Fraunces,Georgia,serif;font-size:34px;color:var(--ink);line-height:1}
+.stelle{color:var(--acc);letter-spacing:2px}
+.recs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.rec{background:var(--carta);border:1px solid var(--riga);border-radius:14px;padding:18px;font-size:16px;line-height:1.5}
+.rec p{margin:8px 0 10px}
+.rec small{color:var(--mut);font-weight:600}
+.esempio{border:2px dashed var(--acc);border-radius:16px;padding:16px;background:#FFFBEF}
+.esempio .avviso{font-size:14.5px;font-weight:600;color:#6B4E00;margin:0 0 14px;line-height:1.45}
+.esempio .rec{opacity:.75}
+@media (max-width:640px){.recs{grid-template-columns:1fr}.hero.foto{padding-top:70px}}
 .vuoto{padding:90px 0;text-align:center;color:var(--mut)}
 @media (max-width:640px){.punti{grid-template-columns:1fr}.due{grid-template-columns:1fr;gap:38px}section{padding:38px 0}.hero{padding:34px 0 42px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
