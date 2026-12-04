@@ -238,7 +238,7 @@ export async function render(container) {
       } catch (e) { /* si entra comunque */ }
       const { error: eSess } = await supabase.auth.setSession({ access_token: d.access_token, refresh_token: d.refresh_token });
       if (eSess) { btnAcc.disabled = false; btnAcc.textContent = "Accendi il mio locale"; avv.textContent = eSess.message; avv.className = "pr-avviso ko"; return; }
-      window.location.hash = "#/attiva-locale";
+      window.location.hash = "#/attiva-locale?serata=1";
       setTimeout(() => location.reload(), 300);
     });
   }
