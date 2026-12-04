@@ -13,7 +13,7 @@ export function sessioneLocale() {
 }
 export function salvaSessioneLocale(s) {
   try {
-    localStorage.setItem(LS, JSON.stringify({ id: s.id, azienda_id: s.azienda_id, azienda_nome: s.azienda_nome, scade_at: s.scade_at }));
+    localStorage.setItem(LS, JSON.stringify({ id: s.id, azienda_id: s.azienda_id, azienda_nome: s.azienda_nome, scade_at: s.scade_at, superadmin: !!s.superadmin }));
   } catch (_) {}
 }
 export function pulisciSessioneLocale() {
